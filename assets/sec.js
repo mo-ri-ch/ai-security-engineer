@@ -156,3 +156,30 @@ function secStepper(box, steps) {
   addReset(box, () => go(0));
   go(0);
 }
+
+// ---------- Spot the risks: click the risky sentences in a document, then Check ----------
+// <div class="spot"><p>… <span class="s" data-risk data-why="why it's risky">risky sentence</span> <span class="s" data-why="why it's fine">fine sentence</span> …</p></div>
+function setupSpots() {
+  document.querySelectorAll(".spot").forEach(spot => {
+    const ss = [...spot.querySelectorAll(".s")];
+    const bar = document.createElement("div"); bar.className = "row"; bar.style.marginTop = "10px";
+    bar.innerHTML = '<button type="button" class="primary">Check my picks</button><span class="spot-res"></span>';
+    spot.after(bar);
+    const res = bar.querySelector(".spot-res"), btn = bar.querySelector("button");
+    const notes = document.createElement("div"); notes.className = "spot-notes"; bar.after(notes);
+    ss.forEach(s => { s.tabIndex = 0; s.setAttribute("role", "button");
+      const flip = () => { if (spot.classList.contains("checked")) return; s.classList.toggle("picked"); };
+      s.addEventListener("click", flip); s.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); flip(); } }); });
+    btn.onclick = () => {
+      spot.classList.add("checked");
+      const risky = ss.filter(s => s.hasAttribute("data-risk")), found = risky.filter(s => s.classList.contains("picked"));
+      const wrong = ss.filter(s => !s.hasAttribute("data-risk") && s.classList.contains("picked"));
+      ss.forEach(s => { const c = s.hasAttribute("data-risk") ? (s.classList.contains("picked") ? "hit" : "miss") : (s.classList.contains("picked") ? "wrongpick" : ""); if (c) s.classList.add(c); });
+      res.textContent = `Found ${found.length} of ${risky.length} risks` + (wrong.length ? ` · ${wrong.length} picked that are fine` : "") + (found.length === risky.length && !wrong.length ? " ✓" : "");
+      notes.innerHTML = risky.concat(wrong).map(s => `<p class="${s.hasAttribute("data-risk") ? "r" : "f"}"><b>${s.hasAttribute("data-risk") ? (s.classList.contains("picked") ? "✓ Found" : "Missed") : "Fine"}:</b> ${s.dataset.why}</p>`).join("");
+      btn.hidden = true;
+    };
+    addReset(spot, () => { spot.classList.remove("checked"); ss.forEach(s => s.classList.remove("picked", "hit", "miss", "wrongpick")); res.textContent = ""; notes.innerHTML = ""; btn.hidden = false; });
+  });
+}
+document.addEventListener("DOMContentLoaded", setupSpots);

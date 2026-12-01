@@ -1,0 +1,377 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>API security</title>
+<meta name="description" content="Lesson 7 of AI Security Engineer: the OWASP API Security Top 10 in practice: broken object and function access checks, broken logins, too much data, unlimited calls, and API gateways.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=JetBrains+Mono:wght@400;600&family=Kalam:wght@400&family=Patrick+Hand&display=swap" rel="stylesheet">
+<script>try{if(localStorage.getItem("notebook-theme")==="dark")document.documentElement.setAttribute("data-theme","dark")}catch(e){}</script>
+<link rel="stylesheet" href="https://mo-ri-ch.github.io/study-notebook-design/v1/style.css">
+<link rel="stylesheet" href="../assets/sec.css">
+</head>
+<body data-pen="orange">
+<div class="wrap">
+  <header class="topbar">
+    <a class="home" href="../">← AI Security Engineer</a>
+    <span class="where">Lesson 7 of 38</span>
+  </header>
+
+  <main data-paged>
+    <div class="paged-head">
+      <h1>API security</h1>
+      <div class="progress" aria-label="Lesson parts"></div>
+    </div>
+
+    <!-- 1 -->
+    <section class="part" data-title="APIs are the front door">
+      <h2>APIs are the front door</h2>
+      <p class="say">Phone apps, websites, partners and AI agents all reach a company's data through its APIs. So attackers go there too, and they mostly don't break the code: they ask for things they shouldn't get, and the API says yes.</p>
+      <p class="say">OWASP keeps a list of the most common API failures, the <mark>OWASP API Security Top 10</mark>. The 2023 edition is still the current one. The top of the list is about access: who may see or do what.
+        <button class="doubt" data-peek-from="dList" aria-label="A doubt">🤔</button></p>
+      <div class="activity">
+        <div class="do">Try it: is each failure about access (who may see or do what)?</div>
+        <div class="sort">
+          <div class="sort-row" data-ans="y" data-why="It's about which objects (orders, records) a caller may see.">
+            <div class="item">API1 Broken object level authorisation: one customer can read another's order</div>
+            <div class="pick"><button data-v="y">Access</button><button data-v="n">Something else</button></div></div>
+          <div class="sort-row" data-ans="n" data-why="This is about proving who you are: authentication.">
+            <div class="item">API2 Broken authentication: weak logins and tokens</div>
+            <div class="pick"><button data-v="y">Access</button><button data-v="n">Something else</button></div></div>
+          <div class="sort-row" data-ans="y" data-why="It's about which functions (admin actions) a caller may use.">
+            <div class="item">API5 Broken function level authorisation: a normal user calls admin actions</div>
+            <div class="pick"><button data-v="y">Access</button><button data-v="n">Something else</button></div></div>
+          <div class="sort-row" data-ans="n" data-why="This is about limits on how much a caller can use: availability and cost.">
+            <div class="item">API4 Unrestricted resource consumption: no limit on calls</div>
+            <div class="pick"><button data-v="y">Access</button><button data-v="n">Something else</button></div></div>
+        </div>
+      </div>
+      <p class="hook">Number one on the list first.</p>
+      <div hidden id="dList"><b>What are the other six?</b><br>API3 too much data (next pages), API6 abuse of business flows (like bots buying all the tickets), API7 tricking the server into fetching addresses for you, API8 bad settings, API9 forgotten old API versions, API10 trusting other companies' APIs too much.</div>
+    </section>
+
+    <!-- 2 -->
+    <section class="part" data-title="API1: someone else's object">
+      <h2>API1: someone else's object</h2>
+      <p class="say">An API address often holds an ID: <code>/api/orders/1041</code>. The caller can change that number. If the server checks the token but not whether the order belongs to the caller, anyone signed in can read everyone's orders, one number at a time.</p>
+      <p class="say">This is <mark>broken object level authorisation</mark>, or BOLA. It's the most common serious API flaw, and scanners rarely find it, because every request looks normal.
+        <button class="doubt" data-peek-from="dUuid" aria-label="A doubt">🤔</button></p>
+      <div class="activity">
+        <div class="do">Try it: you are Ravi, signed in. Your order is 1042. Walk through the numbers.</div>
+        <label><input type="checkbox" id="bolaChk"> Server checks each order's owner</label>
+        <div class="row" style="margin:10px 0"><button class="primary" id="bolaNext">Ask for the next order ▶</button></div>
+        <div class="layers" id="bolaOut"></div>
+        <div class="outcome" id="bolaSum"></div>
+      </div>
+      <p class="hook">BOLA is about what you may see. Next: proving who you are.</p>
+      <div hidden id="dUuid"><b>Wouldn't long random IDs fix it?</b><br>They make guessing harder, but IDs leak (in links, emails, logs). Random IDs are a nice extra layer; the owner check is the fix.</div>
+    </section>
+
+    <!-- 3 -->
+    <section class="part" data-title="API2: broken logins">
+      <h2>API2: broken logins</h2>
+      <p class="say">APIs are easy to call by script, thousands of times a minute. A login or code-check endpoint with no limit lets an attacker try every possible answer. This, along with tokens that never expire, is <mark>broken authentication</mark>.</p>
+      <p class="say">A 4-digit code has 10,000 possibilities. The worst-case time to try them all:<br>
+        <b class="eqbox">time = possibilities ÷ tries per minute</b><br>
+        No limit, 1,000 tries a minute: 10,000 ÷ 1,000 = 10 minutes.</p>
+      <div class="activity">
+        <div class="do">Try it: protect a 4-digit reset code. How long until it's guessed?</div>
+        <div class="row" id="guessBtns"><button data-g="none" aria-pressed="true">No limit</button><button data-g="rate">Limit: 5 tries a minute</button><button data-g="lock">Lock after 10 wrong tries</button></div>
+        <div class="outcome" id="guessOut"></div>
+      </div>
+      <p class="hook">Time to practise.</p>
+    </section>
+
+    <!-- 4 · practice -->
+    <section class="part" data-nonum data-title="✏️ Practice 7.1">
+      <h2>✏️ Practice 7.1</h2>
+      <p class="say">Remember:<br>BOLA = the server checks who you are, but not whether this object is yours<br><b class="eqbox">time = possibilities ÷ tries per minute</b> (worst case)</p>
+      <div class="activity">
+        <div class="do">Work these out.</div>
+        <div class="prob" data-ans="100">
+          <div class="pq">A 6-digit code has 1,000,000 possibilities. With no limit, a script tries 10,000 a minute. Worst case, how many minutes to try them all?</div>
+          <div class="prow"><input inputmode="decimal" aria-label="Minutes"><button class="check">Check</button><button class="show">Show working</button></div>
+          <div class="hint" hidden>Possibilities ÷ tries per minute.</div>
+          <div class="work" hidden>1,000,000 ÷ 10,000 = 100 minutes. Under two hours.</div>
+        </div>
+        <div class="prob" data-ans="2000">
+          <div class="pq">Same 4-digit code (10,000 possibilities), limited to 5 tries a minute. Worst case in minutes?</div>
+          <div class="prow"><input inputmode="decimal" aria-label="Minutes"><button class="check">Check</button><button class="show">Show working</button></div>
+          <div class="hint" hidden>10,000 ÷ 5.</div>
+          <div class="work" hidden>10,000 ÷ 5 = 2,000 minutes, about 33 hours. Codes usually expire in 10 minutes, so this is safe.</div>
+        </div>
+        <div class="prob" data-ans="bola">
+          <div class="pq">With her own valid token, Asha calls <code>GET /api/payslips/88231</code> and gets a colleague's payslip. Which flaw?</div>
+          <div class="prow"><div class="opts"><button data-v="auth">API2 Broken authentication</button><button data-v="bola">API1 BOLA</button></div><button class="check">Check</button><button class="show">Show working</button></div>
+          <div class="hint" hidden>Was her sign-in the problem, or the check on the payslip?</div>
+          <div class="work" hidden>Her token was real, so sign-in worked. The server didn't check whose payslip it was: BOLA.</div>
+        </div>
+      </div>
+      <p class="hook">Even your own record can say too much.</p>
+    </section>
+
+    <!-- 5 -->
+    <section class="part" data-title="API3: too much, or too changeable">
+      <h2>API3: too much, or too changeable</h2>
+      <p class="say">Two mistakes about the <b>fields</b> inside a record. First, the API returns every field and lets the app hide what it doesn't need. The hidden fields are still in the response, for anyone who looks.</p>
+      <p class="say">Second, the API saves every field the caller sends. Send <code>"role": "admin"</code> along with a name change, and you're an admin. This is called <mark>mass assignment</mark>. Both are <mark>broken object property level authorisation</mark>.</p>
+      <div class="activity">
+        <div class="do">Try it: switch on each fix, then make the two calls.</div>
+        <div class="toggles">
+          <label><input type="checkbox" id="pFilter"> Return only the fields the screen needs</label>
+          <label><input type="checkbox" id="pAllow"> Accept only fields users may change</label>
+        </div>
+        <div class="row"><button id="pGet">▶ GET /api/users/me</button><button id="pPut">▶ PUT /api/users/me {"name": "Ravi K", "role": "admin"}</button></div>
+        <pre class="http" id="pOut" style="margin-top:10px">(make a call)</pre>
+      </div>
+      <p class="hook">The same idea, one level up: whole functions.</p>
+    </section>
+
+    <!-- 6 -->
+    <section class="part" data-title="API5: admin functions">
+      <h2>API5: admin functions</h2>
+      <p class="say">Admin actions often live in the same API, at addresses like <code>/api/admin/…</code> or behind a <code>DELETE</code>. The app hides those buttons from normal users, but hiding a button isn't a check. Anyone can send the request by hand.</p>
+      <p class="say">When the server doesn't check the caller's role for each function, it's <mark>broken function level authorisation</mark>.</p>
+      <div class="activity">
+        <div class="do">Try it: you are a normal user. Call each function.</div>
+        <label><input type="checkbox" id="fChk"> Server checks the role for each function</label>
+        <div class="layers" id="fOut" style="margin-top:10px"></div>
+        <div class="row" style="margin-top:10px"><button class="primary" id="fRun">▶ Call all three</button></div>
+      </div>
+      <p class="hook">Time to practise.</p>
+    </section>
+
+    <!-- 7 · practice -->
+    <section class="part" data-nonum data-title="✏️ Practice 7.2">
+      <h2>✏️ Practice 7.2</h2>
+      <p class="say">Remember:<br>API1 BOLA: whose <b>object</b> is it? · API3: which <b>fields</b> may you see or change? · API5: which <b>functions</b> may you call?<br>hiding something in the app is not a check; the server must check</p>
+      <div class="activity">
+        <div class="do">Which flaw is it?</div>
+        <div class="prob" data-ans="3">
+          <div class="pq">The profile API returns each user's password reset token, and the app just doesn't show it. Type the API number.</div>
+          <div class="prow"><input inputmode="decimal" aria-label="API number"><button class="check">Check</button><button class="show">Show working</button></div>
+          <div class="hint" hidden>Is it about the object, a field, or a function?</div>
+          <div class="work" hidden>It's your own record, but a field you should never get: API3.</div>
+        </div>
+        <div class="prob" data-ans="5">
+          <div class="pq">A normal user sends <code>POST /api/admin/refunds</code> and the refund goes through. Type the API number.</div>
+          <div class="prow"><input inputmode="decimal" aria-label="API number"><button class="check">Check</button><button class="show">Show working</button></div>
+          <div class="hint" hidden>Object, field, or function?</div>
+          <div class="work" hidden>A whole admin function was allowed: API5.</div>
+        </div>
+        <div class="prob" data-ans="3">
+          <div class="pq">Signing up with <code>{"email": "…", "plan": "enterprise"}</code> gives a free enterprise account. Type the API number.</div>
+          <div class="prow"><input inputmode="decimal" aria-label="API number"><button class="check">Check</button><button class="show">Show working</button></div>
+          <div class="hint" hidden>The server saved a field the user shouldn't set.</div>
+          <div class="work" hidden>Mass assignment of the plan field: API3.</div>
+        </div>
+      </div>
+      <p class="hook">Next: what happens when nobody limits how much you can call.</p>
+    </section>
+
+    <!-- 8 -->
+    <section class="part" data-title="API4: no limits">
+      <h2>API4: no limits</h2>
+      <p class="say">Every call uses something: server time, data, money. AI APIs make this sharp, because each model call is billed. With no limit per caller, one script can run up a huge bill or slow the API for everyone. This is <mark>unrestricted resource consumption</mark>.</p>
+      <p class="say">The fixes: a <mark>rate limit</mark> (calls per minute) and a <mark>quota</mark> (calls per day), per caller.<br>
+        <b class="eqbox">daily cost = calls per day × cost per call</b></p>
+      <div class="activity">
+        <div class="do">Try it: one free-tier user's script calls your AI feature. Each call costs ₹0.50. (Example price.)</div>
+        <label>Calls per minute: <b id="cpmV">100</b> <input type="range" id="cpm" min="1" max="300" value="100"></label>
+        <label style="margin-left:14px"><input type="checkbox" id="quota"> Quota: 200 calls a day per user</label>
+        <div class="outcome" id="costOut"></div>
+      </div>
+      <p class="hook">Many of these controls can sit in one place, in front of every API.</p>
+    </section>
+
+    <!-- 9 -->
+    <section class="part" data-title="Gateways and inventory">
+      <h2>Gateways and inventory</h2>
+      <p class="say">An <mark>API gateway</mark> sits in front of your APIs, like a reception desk: it checks tokens, enforces rate limits and quotas, and logs every call. On Azure this is <mark data-peek="Azure API Management: Microsoft's API gateway. It can also sit in front of AI models, which Lesson 32 covers.">API Management</mark>.</p>
+      <p class="say">But the gateway doesn't know who owns order 1041. Object and field checks stay in the app. And you can only protect APIs you know about: keep a list of every API and version, and switch old ones off (API9, <mark>improper inventory</mark>).</p>
+      <div class="activity">
+        <div class="do">Try it: where does each control belong?</div>
+        <div class="sort">
+          <div class="sort-row" data-ans="gw" data-why="Checking a token is valid is the same for every API: the gateway can do it.">
+            <div class="item">Reject calls with missing or expired tokens</div>
+            <div class="pick"><button data-v="gw">Gateway</button><button data-v="app">App code</button></div></div>
+          <div class="sort-row" data-ans="app" data-why="Only the app knows who owns which order.">
+            <div class="item">Check that order 1041 belongs to the caller</div>
+            <div class="pick"><button data-v="gw">Gateway</button><button data-v="app">App code</button></div></div>
+          <div class="sort-row" data-ans="gw" data-why="Counting calls per caller fits the gateway.">
+            <div class="item">Limit each caller to 60 calls a minute</div>
+            <div class="pick"><button data-v="gw">Gateway</button><button data-v="app">App code</button></div></div>
+          <div class="sort-row" data-ans="app" data-why="Which fields a user may change depends on the app's rules.">
+            <div class="item">Ignore a "role" field sent in a profile update</div>
+            <div class="pick"><button data-v="gw">Gateway</button><button data-v="app">App code</button></div></div>
+        </div>
+      </div>
+      <p class="hook">Ready? A short test on everything in this lesson.</p>
+    </section>
+
+    <!-- 10 -->
+    <section class="part" data-title="Lesson test">
+      <h2>Lesson 7 test</h2>
+      <p class="say">Think first, then pick. A wrong answer shows which page to read again.</p>
+      <div class="test" data-test="7">
+        <div class="quiz" data-page="lesson7.html#2" data-topic="API1: someone else's object" data-right="Right. The owner check is the fix; random IDs only make guessing harder.">
+          <div class="q"><small>1. Spot the mistake</small>"We switched order IDs to long random strings, so BOLA is fixed." What's wrong?</div>
+          <div class="options">
+            <button data-right>IDs still leak; the server must check the owner</button>
+            <button data-why="Random IDs do help a little; they just aren't the fix.">Random IDs make BOLA worse</button>
+            <button data-why="BOLA is about the missing owner check, not the token.">The token should be random too</button>
+          </div>
+          <div class="feedback"></div>
+        </div>
+        <div class="quiz" data-page="lesson7.html#3" data-topic="API2: broken logins" data-right="Right. 10,000 ÷ 100 = 100 minutes.">
+          <div class="q"><small>2. Work it out</small>A 4-digit code, 100 tries a minute, no lockout. Worst case?</div>
+          <div class="options">
+            <button data-why="That's 10,000 ÷ 1,000.">10 minutes</button>
+            <button data-right>100 minutes</button>
+            <button data-why="10,000 ÷ 100 = 100, not 1,000.">1,000 minutes</button>
+          </div>
+          <div class="feedback"></div>
+        </div>
+        <div class="quiz" data-page="lesson7.html#5" data-topic="API3: too much, or too changeable" data-right="Right. The data is in the response, whether the app shows it or not.">
+          <div class="q"><small>3. Explain</small>Why is "the app hides the extra fields" not enough?</div>
+          <div class="options">
+            <button data-right>Anyone can read the full response, outside the app</button>
+            <button data-why="The fields are hidden on screen, but they still travel in the response.">Hidden fields slow the app down</button>
+            <button data-why="HTTPS protects it from others on the network, not from the caller.">HTTPS removes them anyway</button>
+          </div>
+          <div class="feedback"></div>
+        </div>
+        <div class="quiz" data-page="lesson7.html#6" data-topic="API5: admin functions" data-right="Right. Hiding a button isn't a check; the request can be sent by hand.">
+          <div class="q"><small>4. Apply</small>The Delete user button is hidden from normal users. Is that enough?</div>
+          <div class="options">
+            <button data-why="Anyone can send the request without the button.">Yes</button>
+            <button data-right>No, the server must check the caller's role</button>
+          </div>
+          <div class="feedback"></div>
+        </div>
+        <div class="quiz" data-page="lesson7.html#8" data-topic="API4: no limits" data-right="Right. 10,000 × ₹0.50 = ₹5,000.">
+          <div class="q"><small>5. Work it out</small>A script makes 10,000 AI calls a day at ₹0.50 each. Daily cost?</div>
+          <div class="options">
+            <button data-why="10,000 × 0.50 is 5,000, not 500.">₹500</button>
+            <button data-right>₹5,000</button>
+            <button data-why="That would be ₹5 per call.">₹50,000</button>
+          </div>
+          <div class="feedback"></div>
+        </div>
+        <div class="quiz" data-page="lesson7.html#9" data-topic="Gateways and inventory" data-right="Right. The gateway doesn't know who owns each object; the app does.">
+          <div class="q"><small>6. Spot the mistake</small>"We put API Management in front, so BOLA can't happen." What's wrong?</div>
+          <div class="options">
+            <button data-right>Ownership checks need the app's data; the gateway can't do them</button>
+            <button data-why="Gateways are useful for tokens, limits and logs.">Gateways make APIs less safe</button>
+            <button data-why="The issue isn't the gateway's speed.">The gateway is too slow</button>
+          </div>
+          <div class="feedback"></div>
+        </div>
+      </div>
+      <p class="hook">One last page: what's next.</p>
+    </section>
+
+    <!-- 11 -->
+    <section class="part" data-title="What's next?">
+      <h2>What's next?</h2>
+      <div class="open-question">
+        <div>This leaves a question</div>
+        <div class="big">Many risks come down to who can reach what. How do we control the network?</div>
+        <div>Lesson 8 answers it (coming soon).</div>
+      </div>
+      <p><button class="done-toggle" data-done="7">Mark lesson as done</button></p>
+    </section>
+  </main>
+</div>
+
+<nav class="pagebar" aria-label="Move between parts">
+  <div class="inner">
+    <button data-page-back>← Previous</button>
+    <span data-page-label></span>
+    <button class="primary" data-page-next>Next →</button>
+  </div>
+</nav>
+
+<script src="../assets/course.js"></script>
+<script src="https://mo-ri-ch.github.io/study-notebook-design/v1/common.js"></script>
+<script src="https://mo-ri-ch.github.io/study-notebook-design/v1/pen.js"></script>
+<script src="https://mo-ri-ch.github.io/study-notebook-design/v1/guide.js"></script>
+<script src="../assets/sec.js"></script>
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  // ---------- 2 · BOLA ----------
+  const ORD = [[1040, "Meera", "7 Park Lane"], [1041, "Asha", "12 Lake Road"], [1042, "Ravi", "4 Hill Street"], [1043, "Dev", "9 River View"], [1044, "Sara", "21 Palm Avenue"]];
+  const bo = document.getElementById("bolaOut"), bs = document.getElementById("bolaSum"), bn = document.getElementById("bolaNext"), bc = document.getElementById("bolaChk");
+  let bi = 0, leaked = 0;
+  function bola() {
+    const [id, who, addr] = ORD[bi], mine = who === "Ravi";
+    const ok = mine || !bc.checked;
+    const row = document.createElement("div");
+    row.className = "layer " + (mine ? "" : ok ? "pass" : "stop");
+    row.innerHTML = `<b>GET /api/orders/${id}</b><span>${ok ? `${who}, ${addr}` : "Not your order"}</span><span class="verdict">${ok ? "200" : "403"}</span>`;
+    bo.appendChild(row);
+    if (!mine && ok) leaked++;
+    bi++;
+    bn.hidden = bi >= ORD.length;
+    if (bi >= ORD.length) bs.textContent = leaked ? `✗ ${leaked} other customers' addresses leaked, using Ravi's real token.` : "✓ Every other order was refused. Ravi saw only his own.";
+  }
+  function bolaReset() { bi = 0; leaked = 0; bo.innerHTML = ""; bs.textContent = ""; bn.hidden = false; }
+  bn.onclick = bola; bc.onchange = bolaReset;
+  addReset(bo, () => { bc.checked = false; bolaReset(); });
+
+  // ---------- 3 · Guessing ----------
+  const gb = [...document.querySelectorAll("#guessBtns button")], go = document.getElementById("guessOut");
+  const G = {
+    none: "10,000 ÷ 1,000 = 10 minutes. ✗ The code is guessed long before it expires.",
+    rate: "10,000 ÷ 5 = 2,000 minutes, about 33 hours. ✓ The code expires in 10 minutes, so only 50 guesses fit: a 0.5% chance.",
+    lock: "After 10 wrong tries the code is locked. 10 out of 10,000 = a 0.1% chance. ✓ (But attackers can use lockouts to block real users, so pair it with alerts.)",
+  };
+  function guess(k) { gb.forEach(b => b.setAttribute("aria-pressed", String(b.dataset.g === k))); go.textContent = G[k]; }
+  gb.forEach(b => b.onclick = () => guess(b.dataset.g)); guess("none");
+  addReset(go, () => guess("none"));
+
+  // ---------- 5 · Fields ----------
+  const pf = document.getElementById("pFilter"), pa = document.getElementById("pAllow"), po = document.getElementById("pOut");
+  let role = "user";
+  document.getElementById("pGet").onclick = () => {
+    po.textContent = pf.checked
+      ? `HTTP/1.1 200 OK\n\n{"name": "Ravi", "email": "ravi@ourco.example"}\n\n✓ Only what the profile screen shows.`
+      : `HTTP/1.1 200 OK\n\n{"name": "Ravi", "email": "ravi@ourco.example", "role": "${role}",\n "salary": 1850000, "password_reset_token": "f9a2…", "manager_notes": "…"}\n\n✗ The app shows two fields, but anyone can read all of them.`;
+  };
+  document.getElementById("pPut").onclick = () => {
+    if (pa.checked) { po.textContent = `HTTP/1.1 200 OK\n\n{"name": "Ravi K"}\n\n✓ name was saved. role isn't on the list of fields users may change, so it was ignored.`; }
+    else { role = "admin"; po.textContent = `HTTP/1.1 200 OK\n\n{"name": "Ravi K", "role": "admin"}\n\n✗ Ravi just made himself an admin.`; }
+  };
+  [pf, pa].forEach(x => x.onchange = () => { po.textContent = "(make a call)"; });
+  addReset(po, () => { pf.checked = false; pa.checked = false; role = "user"; po.textContent = "(make a call)"; });
+
+  // ---------- 6 · Functions ----------
+  const FN = [["GET /api/users/me", false, "Your own profile"], ["DELETE /api/users/7", true, "Deletes another user"], ["POST /api/admin/refunds", true, "Issues a refund"]];
+  const fo = document.getElementById("fOut"), fc = document.getElementById("fChk");
+  function fDraw(run) {
+    fo.innerHTML = FN.map(([call, admin, what]) => {
+      const ok = !admin || !fc.checked;
+      const cls = !run ? "" : admin ? (ok ? "pass" : "stop") : "";
+      return `<div class="layer ${cls}"><b>${call}</b><span>${what}</span><span class="verdict">${run ? (ok ? (admin ? "200 ✗" : "200") : "403 ✓") : ""}</span></div>`;
+    }).join("");
+  }
+  document.getElementById("fRun").onclick = () => fDraw(true); fc.onchange = () => fDraw(false); fDraw(false);
+  addReset(fo, () => { fc.checked = false; fDraw(false); });
+
+  // ---------- 8 · Cost ----------
+  const cpm = document.getElementById("cpm"), cv = document.getElementById("cpmV"), q = document.getElementById("quota"), co = document.getElementById("costOut");
+  const inr = n => "₹" + Math.round(n).toLocaleString("en-IN");
+  function cost() {
+    const per = +cpm.value; cv.textContent = per;
+    const day = per * 60 * 24, used = q.checked ? Math.min(day, 200) : day;
+    co.innerHTML = `${per} × 60 × 24 = ${day.toLocaleString("en-IN")} calls a day` + (q.checked && day > 200 ? `, but the quota stops it at 200` : "") +
+      `<br>${used.toLocaleString("en-IN")} × ₹0.50 = <b>${inr(used * 0.5)} a day</b>` + (q.checked ? " ✓" : used * 0.5 > 1000 ? " ✗ from one free user" : "");
+  }
+  cpm.oninput = q.onchange = cost; cost();
+  addReset(cpm, () => { cpm.value = 100; q.checked = false; cost(); });
+});
+</script>
+</body>
+</html>

@@ -144,3 +144,30 @@ pre.http, pre.log { font-size: 0.8rem; line-height: 1.5; white-space: pre-wrap; 
 .flow .fl.s { border-left: 4px solid var(--good); margin-left: 24px; }
 .flow .fl.x { border-left: 4px solid var(--redpen); background: var(--note-pink); }
 .flow .fl code { font-size: 0.8rem; }
+
+/* ---------- Spot the risks in a document ---------- */
+.spot { background: var(--card); border: 1px solid var(--rule); border-radius: var(--radius); padding: 10px 14px; font-size: 0.98rem; line-height: 1.6; }
+.spot h4 { font-family: var(--head); font-weight: 400; font-size: 1.1rem; margin: 0 0 4px; }
+.spot p { margin: 0 0 6px; }
+.spot .s { cursor: pointer; border-bottom: 1.5px dashed var(--rule); padding: 0 1px; }
+.spot .s:hover { background: var(--note-yellow); color: var(--ink); }
+.spot .s.picked { background: var(--hl-orange); color: var(--on-hl); }
+.spot .s.hit { background: var(--hl-green); color: var(--on-hl); }
+.spot .s.miss { background: var(--hl-pink); color: var(--on-hl); }
+.spot .s.wrongpick { text-decoration: line-through; }
+.spot-res { font-family: var(--head); font-size: 1.1rem; margin-left: 8px; }
+.spot-notes p { font-size: 0.92rem; margin: 6px 0; padding-left: 10px; border-left: 3px solid var(--good); }
+.spot-notes p.f { border-left-color: var(--pencil); }
+
+/* ---------- Data flow diagram ---------- */
+.dfd { overflow-x: auto; }
+.dfd svg { width: 100%; min-width: 560px; height: auto; display: block; }   /* phones scroll the drawing sideways instead of shrinking the text */
+.dfd .el { cursor: pointer; }
+.dfd .el:hover .shape, .dfd .el.on .shape { fill: var(--note-yellow); }
+.dfd .shape { fill: var(--card); stroke: var(--ink); stroke-width: 1.6; }
+.dfd text { fill: var(--ink); font-family: var(--body); font-size: 13px; }
+.dfd .flow-line { stroke: var(--pen); stroke-width: 1.6; fill: none; }
+.dfd .flow-line.on { stroke: var(--redpen); stroke-width: 3; }
+.dfd .tb { stroke: var(--redpen); stroke-width: 1.6; stroke-dasharray: 6 5; fill: none; }
+.dfd .tb-label { fill: var(--redpen); font-size: 12px; font-family: var(--hand); }
+.dfd-info { margin-top: 8px; min-height: 2.8em; font-size: 0.98rem; }
