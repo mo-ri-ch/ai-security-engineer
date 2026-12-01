@@ -1,0 +1,344 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Segmentation and Zero Trust</title>
+<meta name="description" content="Lesson 8 of AI Security Engineer: split networks into zones, write allow and deny rules, control traffic in and out, private endpoints, and Zero Trust.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=JetBrains+Mono:wght@400;600&family=Kalam:wght@400&family=Patrick+Hand&display=swap" rel="stylesheet">
+<script>try{if(localStorage.getItem("notebook-theme")==="dark")document.documentElement.setAttribute("data-theme","dark")}catch(e){}</script>
+<link rel="stylesheet" href="https://mo-ri-ch.github.io/study-notebook-design/v1/style.css">
+<link rel="stylesheet" href="../assets/sec.css">
+</head>
+<body data-pen="blue">
+<div class="wrap">
+  <header class="topbar">
+    <a class="home" href="../">← AI Security Engineer</a>
+    <span class="where">Lesson 8 of 38</span>
+  </header>
+
+  <main data-paged>
+    <div class="paged-head">
+      <h1>Segmentation and Zero Trust</h1>
+      <div class="progress" aria-label="Lesson parts"></div>
+    </div>
+
+    <!-- 1 -->
+    <section class="part" data-title="Flat networks">
+      <h2>Flat networks</h2>
+      <p class="say">In many offices, every machine can talk to every other machine. That's a <mark>flat network</mark>. It's easy to run, and it's a gift to attackers: break into one PC, and every server is one hop away.</p>
+      <p class="say">Moving from the first machine to others inside the network is called <mark>lateral movement</mark>. Splitting the network into zones, with rules between them, is <mark>segmentation</mark>. It limits how far an attacker can move.</p>
+      <div class="activity">
+        <div class="do">Try it: an attacker controls the reception PC. What can it reach?</div>
+        <div class="row" id="segBtns" style="margin-bottom:10px"><button data-s="flat" aria-pressed="true">Flat network</button><button data-s="seg">Segmented network</button></div>
+        <div class="layers" id="segOut"></div>
+        <div class="outcome" id="segSum"></div>
+      </div>
+      <p class="hook">Zones need rules. In Azure, the simplest rules live in a network security group.</p>
+    </section>
+
+    <!-- 2 -->
+    <section class="part" data-title="Allow and deny rules">
+      <h2>Allow and deny rules</h2>
+      <p class="say">In Azure, a network is split into <mark>subnets</mark>, and each subnet can have a <mark>network security group</mark> (NSG): a list of rules. Each rule says: from where, to where, which <span data-peek="A number that says which service on a machine the traffic is for: 443 is HTTPS, 22 is SSH, 3389 is remote desktop, 1433 is SQL Server.">port</span>, allow or deny.</p>
+      <p class="say">Each rule has a priority number. Azure checks rules from the <b>lowest number up</b> and stops at the first match. If nothing matches, a built-in rule at the bottom denies traffic from the internet.
+        <button class="doubt" data-peek-from="dDefault" aria-label="A doubt">🤔</button></p>
+      <div class="activity">
+        <div class="do">Try it: send each connection and see which rule decides.</div>
+        <div class="tablewrap"><table class="results" id="nsgTable"></table></div>
+        <div class="chips" id="nsgPk"></div>
+        <div class="outcome" id="nsgOut"></div>
+      </div>
+      <p class="hook">Rules can face both ways: in, and out.</p>
+      <div hidden id="dDefault"><b>What are the built-in rules?</b><br>Every NSG ends with default rules (priority 65000 and up). They allow traffic inside the virtual network, allow outbound internet, and deny inbound internet. Your rules sit above them.</div>
+    </section>
+
+    <!-- 3 -->
+    <section class="part" data-title="In and out">
+      <h2>In and out</h2>
+      <p class="say">Traffic coming into a network is <mark>ingress</mark>; traffic leaving is <mark>egress</mark>. Most teams guard ingress carefully and let egress go anywhere.</p>
+      <p class="say">But stolen data leaves by egress, and malware phones home by egress. Allowing servers to reach only the places they need (an allowlist, often enforced by Azure Firewall) stops both.</p>
+      <div class="activity">
+        <div class="do">Try it: the web server has been broken into. It tries four connections out.</div>
+        <label><input type="checkbox" id="egOn"> Egress allowlist: only approved destinations</label>
+        <div class="layers" id="egOut" style="margin-top:10px"></div>
+      </div>
+      <p class="hook">Time to practise.</p>
+    </section>
+
+    <!-- 4 · practice -->
+    <section class="part" data-nonum data-title="✏️ Practice 8.1">
+      <h2>✏️ Practice 8.1</h2>
+      <p class="say">Remember:<br>lowest priority number first · first match wins · no match from the internet: denied<br>ingress = in · egress = out · an egress allowlist stops data leaving and malware phoning home</p>
+      <div class="tablewrap"><table class="results">
+        <tr><th>Priority</th><th>From</th><th>To</th><th>Port</th><th>Action</th></tr>
+        <tr><td>100</td><td>Office</td><td>App subnet</td><td>22</td><td>Allow</td></tr>
+        <tr><td>150</td><td>Any</td><td>App subnet</td><td>22</td><td>Deny</td></tr>
+        <tr><td>200</td><td>Internet</td><td>App subnet</td><td>443</td><td>Allow</td></tr>
+      </table></div>
+      <div class="activity">
+        <div class="do">Use the rules above.</div>
+        <div class="prob" data-ans="100">
+          <div class="pq">An office PC connects to the app subnet on port 22. Which rule decides? (Type its priority.)</div>
+          <div class="prow"><input inputmode="decimal" aria-label="Priority"><button class="check">Check</button><button class="show">Show working</button></div>
+          <div class="hint" hidden>Check from the lowest number. Does 100 match?</div>
+          <div class="work" hidden>Rule 100 matches (Office, App subnet, 22), so it's allowed. Rule 150 is never reached.</div>
+        </div>
+        <div class="prob" data-ans="d">
+          <div class="pq">An internet address connects to the app subnet on port 22. Allowed or denied?</div>
+          <div class="prow"><div class="opts"><button data-v="a">Allowed</button><button data-v="d">Denied</button></div><button class="check">Check</button><button class="show">Show working</button></div>
+          <div class="hint" hidden>100 needs the office. What about 150?</div>
+          <div class="work" hidden>100 doesn't match (not the office). 150 matches (Any, App, 22): denied.</div>
+        </div>
+        <div class="prob" data-ans="d">
+          <div class="pq">Someone swaps the numbers: the deny becomes 90. Can the office still connect on port 22?</div>
+          <div class="prow"><div class="opts"><button data-v="a">Yes</button><button data-v="d">No</button></div><button class="check">Check</button><button class="show">Show working</button></div>
+          <div class="hint" hidden>Which rule is checked first now?</div>
+          <div class="work" hidden>90 comes first and matches Any → App on 22: denied. Order matters.</div>
+        </div>
+      </div>
+      <p class="hook">Some Azure services sit outside your network by default. How do you pull them in?</p>
+    </section>
+
+    <!-- 5 -->
+    <section class="part" data-title="Private endpoints">
+      <h2>Private endpoints</h2>
+      <p class="say">Azure services like Storage, SQL databases and Azure OpenAI get a public address by default: anyone on the internet can reach their sign-in, and one stolen key is enough.</p>
+      <p class="say">A <mark>private endpoint</mark> gives the service an address inside your own virtual network. Then you switch off public network access, and only things inside your network (or on your VPN) can reach it.</p>
+      <div class="activity">
+        <div class="do">Try it: protect the company's Azure OpenAI service.</div>
+        <div class="toggles">
+          <label><input type="checkbox" id="peOn"> Private endpoint in our network</label>
+          <label><input type="checkbox" id="pubOff"> Public network access off</label>
+        </div>
+        <div class="layers" id="peOut"></div>
+      </div>
+      <p class="hook">All of this still trusts "inside the network". Zero Trust doesn't.</p>
+    </section>
+
+    <!-- 6 -->
+    <section class="part" data-title="Zero Trust">
+      <h2>Zero Trust</h2>
+      <p class="say">The old model was a castle: a strong wall outside, and anyone inside is trusted. But attackers get inside (a phished laptop, a VPN password), and staff work from everywhere.</p>
+      <p class="say"><mark>Zero Trust</mark> drops trust by location. Microsoft sums it up in three rules: <b>verify explicitly</b> (check identity, device and context on every request), use <b>least privilege</b>, and <b>assume breach</b> (design as if an attacker is already in).
+        <button class="doubt" data-peek-from="dZt" aria-label="A doubt">🤔</button></p>
+      <div class="activity">
+        <div class="do">Try it: old castle thinking, or Zero Trust?</div>
+        <div class="sort">
+          <div class="sort-row" data-ans="c" data-why="Trusting someone because of where they connect from is the castle model.">
+            <div class="item">"It's on the office network, so it doesn't need a login."</div>
+            <div class="pick"><button data-v="c">Castle</button><button data-v="z">Zero Trust</button></div></div>
+          <div class="sort-row" data-ans="z" data-why="Every request is checked: verify explicitly.">
+            <div class="item">Each request to the HR app checks the user, their device's health and their location</div>
+            <div class="pick"><button data-v="c">Castle</button><button data-v="z">Zero Trust</button></div></div>
+          <div class="sort-row" data-ans="z" data-why="Designing for an attacker already inside: assume breach.">
+            <div class="item">Servers are segmented as if one of them is already compromised</div>
+            <div class="pick"><button data-v="c">Castle</button><button data-v="z">Zero Trust</button></div></div>
+          <div class="sort-row" data-ans="c" data-why="Once in, everything is open: trust by location again.">
+            <div class="item">"Once you're on the VPN, you can reach every server."</div>
+            <div class="pick"><button data-v="c">Castle</button><button data-v="z">Zero Trust</button></div></div>
+        </div>
+      </div>
+      <p class="hook">Time to practise.</p>
+      <div hidden id="dZt"><b>Does Zero Trust mean no firewalls?</b><br>No. Segmentation and firewalls stay as layers (defence in depth). Zero Trust just stops treating them as proof that someone is trustworthy.</div>
+    </section>
+
+    <!-- 7 · practice -->
+    <section class="part" data-nonum data-title="✏️ Practice 8.2">
+      <h2>✏️ Practice 8.2</h2>
+      <p class="say">Remember:<br>private endpoint = an address inside your network · then switch public access off<br>Zero Trust: verify explicitly · least privilege · assume breach</p>
+      <div class="activity">
+        <div class="do">Pick the best answer.</div>
+        <div class="prob" data-ans="off">
+          <div class="pq">A storage account has a private endpoint, but public network access is still on. Can someone on the internet with a stolen key reach it?</div>
+          <div class="prow"><div class="opts"><button data-v="on">No, the private endpoint blocks them</button><button data-v="off">Yes, until public access is switched off</button></div><button class="check">Check</button><button class="show">Show working</button></div>
+          <div class="hint" hidden>Does adding a private address remove the public one?</div>
+          <div class="work" hidden>The private endpoint adds an inside address; the public address stays until you switch public access off.</div>
+        </div>
+        <div class="prob" data-ans="ab">
+          <div class="pq">A design assumes "if an attacker reaches the web server, what can they reach next?". Which Zero Trust rule is that?</div>
+          <div class="prow"><div class="opts"><button data-v="ve">Verify explicitly</button><button data-v="lp">Least privilege</button><button data-v="ab">Assume breach</button></div><button class="check">Check</button><button class="show">Show working</button></div>
+          <div class="hint" hidden>The design starts from an attacker already inside.</div>
+          <div class="work" hidden>Planning as if the attacker is already in: assume breach.</div>
+        </div>
+        <div class="prob" data-ans="2">
+          <div class="pq">A compromised server tries 5 outbound connections. 2 are to approved update sites. With an egress allowlist, how many get through?</div>
+          <div class="prow"><input inputmode="decimal" aria-label="Connections"><button class="check">Check</button><button class="show">Show working</button></div>
+          <div class="hint" hidden>Only approved destinations pass.</div>
+          <div class="work" hidden>Only the 2 approved ones pass; the other 3 are blocked.</div>
+        </div>
+      </div>
+      <p class="hook">Last: design the network for an AI app.</p>
+    </section>
+
+    <!-- 8 -->
+    <section class="part" data-title="A network for an AI app">
+      <h2>A network for an AI app</h2>
+      <p class="say">An AI app adds new things to protect: the model endpoint (it costs money and sees sensitive text), the documents it reads, and, for agents, the places it can call out to.</p>
+      <p class="say">The same tools apply: private endpoints for the model and the data, segments between the app and the data, and an egress allowlist so an agent that's been talked into something can't send data anywhere it likes.</p>
+      <div class="activity">
+        <div class="do">Try it: a team proposes these choices. Good, or risky?</div>
+        <div class="sort">
+          <div class="sort-row" data-ans="g" data-why="Only the app's network can reach the model.">
+            <div class="item">Azure OpenAI with a private endpoint and public access off</div>
+            <div class="pick"><button data-v="g">Good</button><button data-v="r">Risky</button></div></div>
+          <div class="sort-row" data-ans="r" data-why="A fooled agent could send data to any website. Allow only the sites it needs.">
+            <div class="item">The agent's server may connect to any website, "for flexibility"</div>
+            <div class="pick"><button data-v="g">Good</button><button data-v="r">Risky</button></div></div>
+          <div class="sort-row" data-ans="g" data-why="Segments limit what a break-in on the app can reach.">
+            <div class="item">The document store sits in its own subnet; only the app subnet may connect</div>
+            <div class="pick"><button data-v="g">Good</button><button data-v="r">Risky</button></div></div>
+          <div class="sort-row" data-ans="r" data-why="The network is only one layer. Each call still needs its own identity and checks.">
+            <div class="item">"It's all inside our virtual network, so the app doesn't need to authenticate to the model"</div>
+            <div class="pick"><button data-v="g">Good</button><button data-v="r">Risky</button></div></div>
+        </div>
+      </div>
+      <p class="hook">Ready? A short test on everything in this lesson.</p>
+    </section>
+
+    <!-- 9 -->
+    <section class="part" data-title="Lesson test">
+      <h2>Lesson 8 test</h2>
+      <p class="say">Think first, then pick. A wrong answer shows which page to read again.</p>
+      <div class="test" data-test="8">
+        <div class="quiz" data-page="lesson8.html#1" data-topic="Flat networks" data-right="Right. Segmentation limits how far an attacker can move from the first machine.">
+          <div class="q"><small>1. Explain</small>What does segmentation mainly limit?</div>
+          <div class="options">
+            <button data-right>How far an attacker can move after the first break-in</button>
+            <button data-why="Phishing still happens; segmentation limits what comes after.">Whether phishing emails arrive</button>
+            <button data-why="It's about reach between machines, not password strength.">How strong passwords are</button>
+          </div>
+          <div class="feedback"></div>
+        </div>
+        <div class="quiz" data-page="lesson8.html#2" data-topic="Allow and deny rules" data-right="Right. Lowest number first; the first match decides.">
+          <div class="q"><small>2. Predict</small>Rule 300 allows port 3389 from Any. Rule 200 denies 3389 from Any. What happens?</div>
+          <div class="options">
+            <button data-why="Azure checks the lowest number first, so 200 decides.">Allowed</button>
+            <button data-right>Denied by rule 200</button>
+            <button data-why="The first match wins; there's no combining.">Both apply, so it's half-open</button>
+          </div>
+          <div class="feedback"></div>
+        </div>
+        <div class="quiz" data-page="lesson8.html#3" data-topic="In and out" data-right="Right. Stolen data leaves by egress, so controlling egress stops it.">
+          <div class="q"><small>3. Apply</small>Which control stops a compromised server sending data to an attacker's site?</div>
+          <div class="options">
+            <button data-why="Ingress rules control what comes in.">A stricter ingress rule</button>
+            <button data-right>An egress allowlist</button>
+            <button data-why="MFA protects people signing in, not a server's outbound traffic.">MFA</button>
+          </div>
+          <div class="feedback"></div>
+        </div>
+        <div class="quiz" data-page="lesson8.html#5" data-topic="Private endpoints" data-right="Right. Both steps: the inside address, and public access off.">
+          <div class="q"><small>4. Apply</small>To keep the internet away from an Azure SQL database, you…</div>
+          <div class="options">
+            <button data-right>Add a private endpoint and switch public network access off</button>
+            <button data-why="Without switching public access off, the public address stays.">Add a private endpoint only</button>
+            <button data-why="With no private endpoint, nothing can reach it at all, including your app.">Switch public access off only</button>
+          </div>
+          <div class="feedback"></div>
+        </div>
+        <div class="quiz" data-page="lesson8.html#6" data-topic="Zero Trust" data-right="Right. Being on the network isn't proof of anything.">
+          <div class="q"><small>5. Spot the mistake</small>"Requests from our office IP range skip MFA." Which Zero Trust rule does this break?</div>
+          <div class="options">
+            <button data-right>Verify explicitly</button>
+            <button data-why="It's about checking who is asking, not how much they can do.">Least privilege</button>
+          </div>
+          <div class="feedback"></div>
+        </div>
+        <div class="quiz" data-page="lesson8.html#8" data-topic="A network for an AI app" data-right="Right. Limiting where the agent can connect stops data being sent anywhere.">
+          <div class="q"><small>6. Apply</small>An AI agent may browse the web. What limits damage if it's talked into leaking data?</div>
+          <div class="options">
+            <button data-right>An egress allowlist of the sites it needs</button>
+            <button data-why="Ingress rules don't stop the agent sending data out.">An ingress rule</button>
+            <button data-why="A bigger model doesn't stop leaks.">A larger model</button>
+          </div>
+          <div class="feedback"></div>
+        </div>
+      </div>
+      <p class="hook">One last page: what's next.</p>
+    </section>
+
+    <!-- 10 -->
+    <section class="part" data-title="What's next?">
+      <h2>What's next?</h2>
+      <div class="open-question">
+        <div>This leaves a question</div>
+        <div class="big">Web apps face the whole internet. What filters the traffic that reaches them?</div>
+        <div><a href="lesson9.html">Lesson 9 answers it.</a></div>
+      </div>
+      <p><button class="done-toggle" data-done="8">Mark lesson as done</button></p>
+    </section>
+  </main>
+</div>
+
+<nav class="pagebar" aria-label="Move between parts">
+  <div class="inner">
+    <button data-page-back>← Previous</button>
+    <span data-page-label></span>
+    <button class="primary" data-page-next>Next →</button>
+  </div>
+</nav>
+
+<script src="../assets/course.js"></script>
+<script src="https://mo-ri-ch.github.io/study-notebook-design/v1/common.js"></script>
+<script src="https://mo-ri-ch.github.io/study-notebook-design/v1/pen.js"></script>
+<script src="https://mo-ri-ch.github.io/study-notebook-design/v1/guide.js"></script>
+<script src="../assets/sec.js"></script>
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  const row = (name, text, verdict, good) => `<div class="layer ${good === true ? "stop" : good === false ? "pass" : ""}"><b>${name}</b><span>${text}</span><span class="verdict">${verdict}</span></div>`;
+
+  // ---------- 1 · Flat vs segmented ----------
+  const SYS = [["Office printer", "Same office zone", true], ["Finance server", "Finance zone: only finance PCs allowed", false], ["HR database", "Data zone: only the HR app allowed", false], ["Domain controller", "Management zone: only admin jump servers", false], ["Backup server", "Data zone: only the backup service", false]];
+  const sb = [...document.querySelectorAll("#segBtns button")], so = document.getElementById("segOut"), ss = document.getElementById("segSum");
+  function seg(k) {
+    sb.forEach(b => b.setAttribute("aria-pressed", String(b.dataset.s === k)));
+    so.innerHTML = SYS.map(([n, why, same]) => k === "flat" || same ? row(n, k === "flat" ? "Any machine can connect" : why, "Reachable", same && k === "seg" ? undefined : false) : row(n, why, "Blocked", true)).join("");
+    ss.textContent = k === "flat" ? "✗ 5 of 5 reachable from one PC at reception." : "✓ Only the printer in its own zone. The attacker is stuck.";
+  }
+  sb.forEach(b => b.onclick = () => seg(b.dataset.s)); seg("flat");
+  addReset(so, () => seg("flat"));
+
+  // ---------- 2 · NSG ----------
+  const RULES = [[100, "Internet", "Web", "443", "Allow"], [200, "Web", "Data", "1433", "Allow"], [300, "Any", "Data", "Any", "Deny"], [65500, "Internet", "Any", "Any", "Deny (built in)"]];
+  const PK = [["Internet", "Web", "443"], ["Internet", "Data", "1433"], ["Web", "Data", "1433"], ["Office", "Data", "3389"], ["Internet", "Web", "22"]];
+  const tb = document.getElementById("nsgTable"), pk = document.getElementById("nsgPk"), no = document.getElementById("nsgOut");
+  function draw(hit) {
+    tb.innerHTML = "<tr><th>Priority</th><th>From</th><th>To subnet</th><th>Port</th><th>Action</th></tr>" + RULES.map((r, i) =>
+      `<tr style="${i === hit ? "background:var(--note-yellow);color:var(--ink)" : ""}"><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td><td class="${r[4].startsWith("Allow") ? "ok" : "no"}">${r[4]}</td></tr>`).join("");
+  }
+  const match = (r, p) => (r[1] === "Any" || r[1] === p[0]) && (r[2] === "Any" || r[2] === p[1]) && (r[3] === "Any" || r[3] === p[2]);
+  pk.innerHTML = PK.map((p, i) => `<button data-i="${i}">${p[0]} → ${p[1]} : ${p[2]}</button>`).join("");
+  pk.querySelectorAll("button").forEach(b => b.onclick = () => {
+    const p = PK[+b.dataset.i], i = RULES.findIndex(r => match(r, p)), r = RULES[i];
+    const skipped = RULES.slice(0, i).map(x => x[0]).join(", ");
+    draw(i);
+    no.textContent = `${skipped ? `Rules ${skipped} don't match. ` : ""}Rule ${r[0]} matches first: ${r[4].startsWith("Allow") ? "allowed" : "denied"}.`;
+  });
+  draw(-1);
+  addReset(tb, () => { draw(-1); no.textContent = ""; });
+
+  // ---------- 3 · Egress ----------
+  const EG = [["packages.microsoft.com", "Security updates", true], ["ourco-openai.openai.azure.com", "The company's AI model", true], ["paste-site.example", "Uploading the customer table", false], ["c2.attacker.example", "Malware asking for orders", false]];
+  const eo = document.getElementById("egOut"), eg = document.getElementById("egOn");
+  function egress() { eo.innerHTML = EG.map(([d, what, ok]) => !eg.checked ? row(d, what, ok ? "Allowed" : "Allowed ✗", ok ? undefined : false) : row(d, what, ok ? "Allowed" : "Blocked ✓", ok ? undefined : true)).join(""); }
+  eg.onchange = egress; egress();
+  addReset(eo, () => { eg.checked = false; egress(); });
+
+  // ---------- 5 · Private endpoint ----------
+  const pe = document.getElementById("peOn"), pub = document.getElementById("pubOff"), po = document.getElementById("peOut");
+  function priv() {
+    const open = !pub.checked, inside = pe.checked;
+    po.innerHTML =
+      row("Attacker on the internet", open ? "Reaches the service; one stolen key away from using it" : "No public address to reach", open ? "Reachable ✗" : "Blocked ✓", !open) +
+      row("Our app, inside our network", inside ? "Uses the private address" : open ? "Goes out over the public address" : "Nothing to connect to: the app is broken", inside || open ? "Works" : "Broken ✗", inside || open ? undefined : false) +
+      row("Staff laptop on the VPN", inside ? "Through the VPN to the private address" : open ? "Over the public address" : "Nothing to connect to", inside || open ? "Works" : "Broken", undefined);
+  }
+  pe.onchange = pub.onchange = priv; priv();
+  addReset(po, () => { pe.checked = false; pub.checked = false; priv(); });
+});
+</script>
+</body>
+</html>

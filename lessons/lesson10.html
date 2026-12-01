@@ -1,0 +1,378 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Identity with Microsoft Entra</title>
+<meta name="description" content="Lesson 10 of AI Security Engineer: identities in Microsoft Entra, Azure roles and scopes, Conditional Access, managed identities, just-in-time admin with PIM, identities for AI agents, and reading sign-in logs.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=JetBrains+Mono:wght@400;600&family=Kalam:wght@400&family=Patrick+Hand&display=swap" rel="stylesheet">
+<script>try{if(localStorage.getItem("notebook-theme")==="dark")document.documentElement.setAttribute("data-theme","dark")}catch(e){}</script>
+<link rel="stylesheet" href="https://mo-ri-ch.github.io/study-notebook-design/v1/style.css">
+<link rel="stylesheet" href="../assets/sec.css">
+</head>
+<body data-pen="purple">
+<div class="wrap">
+  <header class="topbar">
+    <a class="home" href="../">← AI Security Engineer</a>
+    <span class="where">Lesson 10 of 38</span>
+  </header>
+
+  <main data-paged>
+    <div class="paged-head">
+      <h1>Identity with Microsoft Entra</h1>
+      <div class="progress" aria-label="Lesson parts"></div>
+    </div>
+
+    <!-- 1 -->
+    <section class="part" data-title="Who and what signs in">
+      <h2>Who and what signs in</h2>
+      <p class="say"><mark>Microsoft Entra ID</mark> is Microsoft's cloud directory: the list of everyone and everything that can sign in to the company's Microsoft 365 and Azure. If you know Active Directory, it plays the same role for the cloud.</p>
+      <p class="say">It holds <b>users</b> and <b>groups</b>, as you'd expect, but also identities for programs: an app's identity (a <mark>service principal</mark>), and now identities for AI agents too.
+        <button class="doubt" data-peek-from="dAd" aria-label="A doubt">🤔</button></p>
+      <div class="activity">
+        <div class="do">Try it: what kind of identity is each one?</div>
+        <div class="sort">
+          <div class="sort-row" data-ans="u" data-why="A person who signs in.">
+            <div class="item">priya@ourco.com</div>
+            <div class="pick"><button data-v="u">User</button><button data-v="g">Group</button><button data-v="p">Program</button></div></div>
+          <div class="sort-row" data-ans="g" data-why="A set of users, so access can be given once to all of them.">
+            <div class="item">"Finance team"</div>
+            <div class="pick"><button data-v="u">User</button><button data-v="g">Group</button><button data-v="p">Program</button></div></div>
+          <div class="sort-row" data-ans="p" data-why="A program needs its own identity to call other services.">
+            <div class="item">The nightly backup job that reads storage</div>
+            <div class="pick"><button data-v="u">User</button><button data-v="g">Group</button><button data-v="p">Program</button></div></div>
+          <div class="sort-row" data-ans="p" data-why="An AI agent is a program; Entra can give it its own agent identity.">
+            <div class="item">An AI agent that books meeting rooms</div>
+            <div class="pick"><button data-v="u">User</button><button data-v="g">Group</button><button data-v="p">Program</button></div></div>
+        </div>
+      </div>
+      <p class="hook">An identity on its own can do nothing. Rights come from roles.</p>
+      <div hidden id="dAd"><b>Is Entra ID the same as Active Directory?</b><br>No. Active Directory runs on your own servers and uses older sign-in methods. Entra ID is a cloud service built for web sign-in. Many companies sync their Active Directory users into Entra ID.</div>
+    </section>
+
+    <!-- 2 -->
+    <section class="part" data-title="Roles and scopes">
+      <h2>Roles and scopes</h2>
+      <p class="say">In Azure, rights are given by a <mark>role assignment</mark>, which has three parts:<br>
+        <b class="eqbox">who + role + scope</b><br>
+        The role is a set of allowed actions, such as Reader or Contributor. The <mark>scope</mark> is where it applies: a whole subscription, one resource group, or a single resource.</p>
+      <p class="say">Least privilege means the smallest role, at the smallest scope.</p>
+      <div class="activity">
+        <div class="do">Try it: the backup job must read files (blobs) in one storage account. Give it a role.</div>
+        <div class="row">
+          <label>Role <select id="rRole"><option value="owner">Owner</option><option value="contrib">Contributor</option><option value="reader">Reader</option><option value="blob">Storage Blob Data Reader</option></select></label>
+          <label>Scope <select id="rScope"><option value="sub">Whole subscription</option><option value="rg">Resource group</option><option value="res">This storage account</option></select></label>
+        </div>
+        <div class="outcome" id="rOut"></div>
+      </div>
+      <p class="hook">Roles say what an identity may do. Conditional Access decides when it may sign in at all.</p>
+    </section>
+
+    <!-- 3 -->
+    <section class="part" data-title="Conditional Access">
+      <h2>Conditional Access</h2>
+      <p class="say">A password check isn't enough on its own. <mark>Conditional Access</mark> adds if-then rules to every sign-in: if this user, on this app, from this place or device, at this risk, then allow, require MFA, or block.</p>
+      <p class="say">It's how Zero Trust's "verify explicitly" is done in Entra. Entra also scores how risky a sign-in looks (an unfamiliar country, a known-leaked password), and policies can use that score.</p>
+      <div class="activity">
+        <div class="do">Try it: three policies are on. Pick a sign-in to see what happens.</div>
+        <div class="layers" id="caPol" style="margin-bottom:10px">
+          <div class="layer"><b>1</b><span>All users, all apps → require MFA</span><span class="verdict"></span></div>
+          <div class="layer"><b>2</b><span>Sign-in risk is high → block</span><span class="verdict"></span></div>
+          <div class="layer"><b>3</b><span>Admin roles → require a company-managed device</span><span class="verdict"></span></div>
+        </div>
+        <div class="chips" id="caPk">
+          <button data-i="0">Priya, office laptop, normal</button>
+          <button data-i="1">Admin, personal laptop</button>
+          <button data-i="2">Priya's password from a new country, leaked-password warning</button>
+        </div>
+        <div class="outcome" id="caOut"></div>
+      </div>
+      <p class="hook">Time to practise.</p>
+    </section>
+
+    <!-- 4 · practice -->
+    <section class="part" data-nonum data-title="✏️ Practice 10.1">
+      <h2>✏️ Practice 10.1</h2>
+      <p class="say">Remember:<br><b class="eqbox">who + role + scope</b> smallest role, smallest scope<br>Conditional Access: if (user, app, place, device, risk) then allow / MFA / block</p>
+      <div class="activity">
+        <div class="do">Pick the best answer.</div>
+        <div class="prob" data-ans="rg">
+          <div class="pq">A developer needs to change resources in the "shop-test" resource group only. Which scope?</div>
+          <div class="prow"><div class="opts"><button data-v="sub">Subscription</button><button data-v="rg">The shop-test resource group</button></div><button class="check">Check</button><button class="show">Show working</button></div>
+          <div class="hint" hidden>The smallest scope that covers the job.</div>
+          <div class="work" hidden>The job is one resource group, so assign it there. A subscription scope would cover production too.</div>
+        </div>
+        <div class="prob" data-ans="block">
+          <div class="pq">Using the three policies from "Conditional Access": a high-risk sign-in from a normal user. What happens?</div>
+          <div class="prow"><div class="opts"><button data-v="mfa">MFA is asked</button><button data-v="block">Blocked</button></div><button class="check">Check</button><button class="show">Show working</button></div>
+          <div class="hint" hidden>When one policy says block, block wins.</div>
+          <div class="work" hidden>Policy 1 wants MFA, policy 2 blocks. In Conditional Access, block beats everything.</div>
+        </div>
+        <div class="prob" data-ans="3">
+          <div class="pq">How many parts does a role assignment have?</div>
+          <div class="prow"><input inputmode="decimal" aria-label="Parts"><button class="check">Check</button><button class="show">Show working</button></div>
+          <div class="hint" hidden>Who, role and…</div>
+          <div class="work" hidden>Who + role + scope: 3.</div>
+        </div>
+      </div>
+      <p class="hook">Programs need to sign in too. Without a password, ideally.</p>
+    </section>
+
+    <!-- 5 -->
+    <section class="part" data-title="Managed identities">
+      <h2>Managed identities</h2>
+      <p class="say">An app that calls Key Vault or a database must prove who it is. The old way: give it a secret, stored in its settings. Secrets get copied, leaked and forgotten, and they expire at bad moments.</p>
+      <p class="say">A <mark>managed identity</mark> is an identity Azure gives an app and looks after itself. The app asks Azure for a short-lived token whenever it needs one. There is no secret for anyone to steal from the code or settings.</p>
+      <div class="activity">
+        <div class="do">Try it: someone gets a copy of the app's code and settings. What do they get?</div>
+        <div class="row" id="miBtns" style="margin-bottom:10px"><button data-m="sec" aria-pressed="true">Client secret in settings</button><button data-m="mi">Managed identity</button></div>
+        <pre class="http" id="miCfg"></pre>
+        <div class="outcome" id="miOut"></div>
+      </div>
+      <p class="hook">People with admin rights are the other big target.</p>
+    </section>
+
+    <!-- 6 -->
+    <section class="part" data-title="Just-in-time admin">
+      <h2>Just-in-time admin</h2>
+      <p class="say">An admin who holds admin rights all the time is a target all the time. <mark>Privileged Identity Management</mark> (PIM) makes the admin role <b>eligible</b> instead: the person turns it on when needed, for a few hours, with a reason, and sometimes an approver.</p>
+      <p class="say">Hours with admin rights switched on are the hours a stolen account is dangerous:<br>
+        <b class="eqbox">exposure = hours per week with the role active</b><br>
+        Always on: 7 × 24 = 168 hours. Turned on twice a week for 2 hours: 2 × 2 = 4 hours.</p>
+      <div class="activity">
+        <div class="do">Try it: how often does this admin really need the role?</div>
+        <label>Activations a week: <b id="actV">2</b> <input type="range" id="act" min="0" max="10" value="2"></label>
+        <label style="margin-left:14px">Hours each: <b id="hrsV">2</b> <input type="range" id="hrs" min="1" max="8" value="2"></label>
+        <div class="outcome" id="pimOut"></div>
+      </div>
+      <p class="hook">Time to practise.</p>
+    </section>
+
+    <!-- 7 · practice -->
+    <section class="part" data-nonum data-title="✏️ Practice 10.2">
+      <h2>✏️ Practice 10.2</h2>
+      <p class="say">Remember:<br>managed identity = Azure looks after it; no secret in code or settings<br>PIM: eligible, turned on when needed<br><b class="eqbox">exposure = hours per week with the role active</b> · always on = 168</p>
+      <div class="activity">
+        <div class="do">Work these out.</div>
+        <div class="prob" data-ans="12">
+          <div class="pq">An admin activates their role 3 times a week, for 4 hours each. Exposure in hours?</div>
+          <div class="prow"><input inputmode="decimal" aria-label="Hours"><button class="check">Check</button><button class="show">Show working</button></div>
+          <div class="hint" hidden>Activations × hours each.</div>
+          <div class="work" hidden>3 × 4 = 12 hours a week, instead of 168.</div>
+        </div>
+        <div class="prob" data-ans="156">
+          <div class="pq">Compared with always-on admin, how many fewer exposed hours a week is that?</div>
+          <div class="prow"><input inputmode="decimal" aria-label="Hours"><button class="check">Check</button><button class="show">Show working</button></div>
+          <div class="hint" hidden>168 minus the answer above.</div>
+          <div class="work" hidden>168 − 12 = 156 fewer hours.</div>
+        </div>
+        <div class="prob" data-ans="mi">
+          <div class="pq">A web app needs to read secrets from Key Vault. Which way should it sign in?</div>
+          <div class="prow"><div class="opts"><button data-v="sec">A client secret in its settings</button><button data-v="mi">A managed identity</button></div><button class="check">Check</button><button class="show">Show working</button></div>
+          <div class="hint" hidden>Which one leaves nothing to steal?</div>
+          <div class="work" hidden>A managed identity: Azure gives it tokens; there's no secret to copy.</div>
+        </div>
+      </div>
+      <p class="hook">Now the newest kind of identity: AI agents.</p>
+    </section>
+
+    <!-- 8 -->
+    <section class="part" data-title="Identities for AI agents">
+      <h2>Identities for AI agents</h2>
+      <p class="say">An AI agent calls other services: it reads files, sends emails, books rooms. Each call needs an identity. Entra now has <mark>agent identities</mark> (Microsoft Entra Agent ID), so each agent can be listed, given its own least-privilege rights, covered by Conditional Access, and switched off.</p>
+      <p class="say">An agent can act two ways: <b>for a user</b>, with only that user's rights, or <b>as itself</b>, with its own rights. Acting for the user is usually safer, because the agent can never see more than the person asking.
+        <button class="doubt" data-peek-from="dAgent" aria-label="A doubt">🤔</button></p>
+      <div class="activity">
+        <div class="do">Try it: safer design, or riskier?</div>
+        <div class="sort">
+          <div class="sort-row" data-ans="s" data-why="The agent sees only what each asking user may see.">
+            <div class="item">The HR assistant reads records on behalf of the signed-in user</div>
+            <div class="pick"><button data-v="s">Safer</button><button data-v="r">Riskier</button></div></div>
+          <div class="sort-row" data-ans="r" data-why="Many agents sharing one identity: nobody can tell which did what, and rights pile up.">
+            <div class="item">All five agents share one app identity with Owner on the subscription</div>
+            <div class="pick"><button data-v="s">Safer</button><button data-v="r">Riskier</button></div></div>
+          <div class="sort-row" data-ans="s" data-why="Each agent can be watched, limited and switched off on its own.">
+            <div class="item">Each agent gets its own agent identity, with only the rights its job needs</div>
+            <div class="pick"><button data-v="s">Safer</button><button data-v="r">Riskier</button></div></div>
+          <div class="sort-row" data-ans="r" data-why="A person's account for a program: it inherits all their rights and bypasses agent-specific controls.">
+            <div class="item">The agent signs in with a real employee's username and password</div>
+            <div class="pick"><button data-v="s">Safer</button><button data-v="r">Riskier</button></div></div>
+        </div>
+      </div>
+      <p class="hook">Last: how do you spot a stolen identity?</p>
+      <div hidden id="dAgent"><b>Is Agent ID available everywhere?</b><br>It's new, and parts of it need specific Microsoft licences. The principles (one identity per agent, least privilege, Conditional Access) apply whatever tool you use. Lesson 28 goes deeper.</div>
+    </section>
+
+    <!-- 9 -->
+    <section class="part" data-title="Reading sign-in logs">
+      <h2>Reading sign-in logs</h2>
+      <p class="say">Entra records every sign-in: who, when, from where, which app, and whether it worked. Two classic warning signs: many failures and then a success, and <mark>impossible travel</mark>, the same account signing in from two places too far apart to travel between in the time.</p>
+      <div class="activity">
+        <div class="do">Find it: read the sign-in log, then answer.</div>
+        <pre class="log">09:02  priya@ourco.com   Mumbai, IN      Outlook        Success (MFA)
+09:15  ravi@ourco.com    Pune, IN        Teams          Success (MFA)
+09:21  priya@ourco.com   Amsterdam, NL   Azure portal   Success (no MFA: legacy app)
+09:22  priya@ourco.com   Amsterdam, NL   Azure portal   Role activated: Global Admin
+09:40  ravi@ourco.com    Pune, IN        SharePoint     Success (MFA)</pre>
+        <div class="prob" data-ans="p">
+          <div class="pq">Which account shows impossible travel?</div>
+          <div class="prow"><div class="opts"><button data-v="p">priya</button><button data-v="r">ravi</button></div><button class="check">Check</button></div>
+          <div class="hint" hidden>Look for one account in two far-apart places, minutes apart.</div>
+        </div>
+        <div class="prob" data-ans="legacy">
+          <div class="pq">How did the attacker get past MFA?</div>
+          <div class="prow"><div class="opts"><button data-v="legacy">An old sign-in method that doesn't ask for MFA</button><button data-v="pim">PIM was turned off</button></div><button class="check">Check</button></div>
+          <div class="hint" hidden>Read the 09:21 line.</div>
+        </div>
+      </div>
+      <p class="hook">Ready? A short test on everything in this lesson.</p>
+    </section>
+
+    <!-- 10 -->
+    <section class="part" data-title="Lesson test">
+      <h2>Lesson 10 test</h2>
+      <p class="say">Think first, then pick. A wrong answer shows which page to read again.</p>
+      <div class="test" data-test="10">
+        <div class="quiz" data-page="lesson10.html#2" data-topic="Roles and scopes" data-right="Right. The smallest role that does the job, at the smallest scope.">
+          <div class="q"><small>1. Apply</small>An app must read blobs in one storage account. Best assignment?</div>
+          <div class="options">
+            <button data-why="Contributor can change everything, everywhere in the subscription.">Contributor on the subscription</button>
+            <button data-right>Storage Blob Data Reader on that storage account</button>
+            <button data-why="Owner can do everything, including giving others access.">Owner on the storage account</button>
+          </div>
+          <div class="feedback"></div>
+        </div>
+        <div class="quiz" data-page="lesson10.html#3" data-topic="Conditional Access" data-right="Right. Block wins over every other result.">
+          <div class="q"><small>2. Predict</small>One policy requires MFA, another blocks the same sign-in. What happens?</div>
+          <div class="options">
+            <button data-why="Block beats MFA.">MFA is asked, then allowed</button>
+            <button data-right>Blocked</button>
+          </div>
+          <div class="feedback"></div>
+        </div>
+        <div class="quiz" data-page="lesson10.html#5" data-topic="Managed identities" data-right="Right. Azure handles it, and tokens are short-lived.">
+          <div class="q"><small>3. Explain</small>Why is a managed identity safer than a client secret?</div>
+          <div class="options">
+            <button data-right>There's no secret in the code or settings to steal</button>
+            <button data-why="It isn't about speed.">It's faster</button>
+            <button data-why="It still needs the right role; it just has no secret.">It has every right by default</button>
+          </div>
+          <div class="feedback"></div>
+        </div>
+        <div class="quiz" data-page="lesson10.html#6" data-topic="Just-in-time admin" data-right="Right. 5 × 2 = 10 hours, instead of 168.">
+          <div class="q"><small>4. Work it out</small>An admin activates PIM 5 times a week for 2 hours. Weekly exposure?</div>
+          <div class="options">
+            <button data-why="That's if it were always on.">168 hours</button>
+            <button data-right>10 hours</button>
+            <button data-why="5 + 2 adds; exposure multiplies activations by hours.">7 hours</button>
+          </div>
+          <div class="feedback"></div>
+        </div>
+        <div class="quiz" data-page="lesson10.html#8" data-topic="Identities for AI agents" data-right="Right. Acting for the user, the agent can't see more than the user may.">
+          <div class="q"><small>5. Apply</small>An HR agent must never show one employee another's salary. Which design helps most?</div>
+          <div class="options">
+            <button data-right>The agent reads data on behalf of the signed-in user</button>
+            <button data-why="Broad rights make leaks more likely.">The agent gets read access to all HR data</button>
+            <button data-why="Prompt text can be talked around.">A prompt line saying "keep salaries private"</button>
+          </div>
+          <div class="feedback"></div>
+        </div>
+        <div class="quiz" data-page="lesson10.html#9" data-topic="Reading sign-in logs" data-right="Right. Nobody gets from Mumbai to Amsterdam in 19 minutes.">
+          <div class="q"><small>6. Read</small>Mumbai at 09:02, Amsterdam at 09:21, same account. What is this?</div>
+          <div class="options">
+            <button data-right>Impossible travel: a likely stolen account</button>
+            <button data-why="A VPN can explain it sometimes, but treat it as suspicious until checked.">Normal: people travel</button>
+            <button data-why="The sign-in succeeded; nothing was down.">A denial of service</button>
+          </div>
+          <div class="feedback"></div>
+        </div>
+      </div>
+      <p class="hook">One last page: what's next.</p>
+    </section>
+
+    <!-- 11 -->
+    <section class="part" data-title="What's next?">
+      <h2>What's next?</h2>
+      <div class="open-question">
+        <div>This leaves a question</div>
+        <div class="big">Bugs get into code every day. How do we catch them before they ship?</div>
+        <div>Lesson 11 answers it (coming soon).</div>
+      </div>
+      <p><button class="done-toggle" data-done="10">Mark lesson as done</button></p>
+    </section>
+  </main>
+</div>
+
+<nav class="pagebar" aria-label="Move between parts">
+  <div class="inner">
+    <button data-page-back>← Previous</button>
+    <span data-page-label></span>
+    <button class="primary" data-page-next>Next →</button>
+  </div>
+</nav>
+
+<script src="../assets/course.js"></script>
+<script src="https://mo-ri-ch.github.io/study-notebook-design/v1/common.js"></script>
+<script src="https://mo-ri-ch.github.io/study-notebook-design/v1/pen.js"></script>
+<script src="https://mo-ri-ch.github.io/study-notebook-design/v1/guide.js"></script>
+<script src="../assets/sec.js"></script>
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  // ---------- 2 · Role assignment ----------
+  const role = document.getElementById("rRole"), scope = document.getElementById("rScope"), ro = document.getElementById("rOut");
+  const ROLE = { owner: "can do everything, including giving others access", contrib: "can change or delete everything, but not give access", reader: "can see settings, but can't read the files themselves", blob: "can read files, and nothing else" };
+  const SCOPE = { sub: "every resource in the subscription", rg: "every resource in the resource group", res: "this one storage account" };
+  function assign() {
+    const r = role.value, s = scope.value;
+    let verdict;
+    if (r === "reader") verdict = "✗ The job fails: Reader shows settings, not file contents.";
+    else if (r === "blob" && s === "res") verdict = "✓ Least privilege: exactly what the job needs, exactly where.";
+    else if (r === "blob") verdict = "Closer: the right role, but it can read files in more places than it needs.";
+    else verdict = "✗ Works, but a stolen job identity could change or delete far more than it needs to.";
+    ro.innerHTML = `${r === "blob" ? "Storage Blob Data Reader" : role.options[role.selectedIndex].text} ${ROLE[r]}, across ${SCOPE[s]}.<br>${verdict}`;
+  }
+  role.onchange = scope.onchange = assign;
+  role.value = "owner"; scope.value = "sub"; assign();
+  addReset(ro, () => { role.value = "owner"; scope.value = "sub"; assign(); });
+
+  // ---------- 3 · Conditional Access ----------
+  const CA = [
+    [["MFA asked", "Not admin", "Low risk"], "Priya passes MFA on her phone: ✓ allowed."],
+    [["MFA asked", "Personal laptop: not company-managed", "Low risk"], "✗ Blocked: admins must use a company-managed device. The admin switches to their work laptop."],
+    [["MFA asked", "Not admin", "High risk → block"], "✓ Blocked: the password was right, but the sign-in looked too risky. Block beats everything."],
+  ];
+  const pol = [...document.querySelectorAll("#caPol .layer")], co = document.getElementById("caOut");
+  function ca(i) {
+    pol.forEach((p, k) => { const v = CA[i] ? CA[i][0][k] : ""; p.querySelector(".verdict").textContent = v; p.className = "layer" + (v.includes("block") || v.includes("Personal") ? " pass" : ""); });
+    co.textContent = CA[i] ? CA[i][1] : "";
+  }
+  document.querySelectorAll("#caPk button").forEach(b => b.onclick = () => ca(+b.dataset.i));
+  addReset(co, () => ca(-1));
+
+  // ---------- 5 · Managed identity ----------
+  const mb = [...document.querySelectorAll("#miBtns button")], mc = document.getElementById("miCfg"), mo = document.getElementById("miOut");
+  function mi(m) {
+    mb.forEach(b => b.setAttribute("aria-pressed", String(b.dataset.m === m)));
+    mc.textContent = m === "sec"
+      ? 'AZURE_CLIENT_ID=6f1c…\nAZURE_TENANT_ID=ourco.onmicrosoft.com\nAZURE_CLIENT_SECRET=Qx8~v2Lk…   ← a password for the app'
+      : "# No secret. The app asks Azure for a token when it needs one:\ncredential = ManagedIdentityCredential()";
+    mo.textContent = m === "sec" ? "✗ The copy contains a working password. They can sign in as the app from anywhere, until someone notices and changes it." : "✓ Nothing to reuse. Tokens are only given to code running on that Azure resource, and they expire within hours.";
+  }
+  mb.forEach(b => b.onclick = () => mi(b.dataset.m)); mi("sec");
+  addReset(mc, () => mi("sec"));
+
+  // ---------- 6 · PIM ----------
+  const act = document.getElementById("act"), hrs = document.getElementById("hrs"), po = document.getElementById("pimOut");
+  function pim() {
+    const a = +act.value, h = +hrs.value, e = a * h;
+    document.getElementById("actV").textContent = a; document.getElementById("hrsV").textContent = h;
+    po.innerHTML = `${a} × ${h} = <b>${e} hours</b> a week with admin rights, instead of 168. That's ${Math.round((1 - e / 168) * 100)}% less time for a stolen account to do damage.`;
+  }
+  act.oninput = hrs.oninput = pim; pim();
+  addReset(po, () => { act.value = 2; hrs.value = 2; pim(); });
+});
+</script>
+</body>
+</html>
