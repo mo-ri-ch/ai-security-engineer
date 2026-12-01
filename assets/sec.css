@@ -1,0 +1,121 @@
+/* sec.css — this course's own activity styles. Colours only through the design's variables,
+   so light and dark both work. */
+
+/* ---------- Sorting rows: one item, a few buttons to file it under ---------- */
+.sort { display: grid; gap: 8px; }
+.sort-row { display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: center;
+  background: var(--card); border: 1px solid var(--rule); border-radius: var(--radius); padding: 8px 10px; }
+.sort-row .item { font-size: 1rem; line-height: 1.35; }
+.sort-row .pick { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
+.sort-row .pick button { padding: 4px 10px; font-size: 0.9rem; }
+.sort-row .pick button.right { background: var(--hl-green); border-color: var(--good); color: var(--on-hl); }
+.sort-row .pick button.wrong { background: var(--hl-pink); border-color: var(--redpen); color: var(--on-hl); }
+.sort-row .why { grid-column: 1 / -1; font-size: 0.92rem; color: var(--pencil); }
+.sort-row .why:empty { display: none; }
+.sort-score { font-family: var(--head); font-size: 1.15rem; margin-top: 10px; min-height: 1.4em; }
+@media (max-width: 640px) { .sort-row { grid-template-columns: 1fr; } .sort-row .pick { justify-content: flex-start; } }
+
+/* ---------- Practice problems: answer, Check, a hint when wrong, Show working ---------- */
+.prob { background: var(--card); border: 1px solid var(--rule); border-radius: var(--radius); padding: 12px 14px; margin-bottom: 12px; }
+.prob .pq { font-size: 1.05rem; margin-bottom: 8px; line-height: 1.4; }
+.prob .pq small { display: block; color: var(--pencil); font-size: 0.85rem; }
+.prob .prow { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.prob input { font: inherit; font-size: 1rem; width: 7em; padding: 4px 8px; border: 1.5px solid var(--ink);
+  border-radius: var(--radius); background: var(--paper); color: var(--ink); }
+.prob .opts { display: flex; flex-wrap: wrap; gap: 6px; }
+.prob .opts button[aria-pressed="true"] { background: var(--hl-blue); color: var(--on-hl); }
+.prob .res { font-size: 0.95rem; margin-top: 8px; }
+.prob .res:empty { display: none; }
+.prob .res.good { color: var(--good); font-weight: 700; }
+.prob .res.bad { color: var(--redpen); }
+.prob .work { margin-top: 8px; padding: 8px 10px; border-left: 3px solid var(--pen); background: var(--note-blue); color: var(--ink); font-size: 0.95rem; }
+.prob.solved { border-color: var(--good); }
+
+/* ---------- Risk calculator ---------- */
+.risk { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; align-items: start; }
+.risk label { display: block; font-size: 0.95rem; margin-bottom: 4px; }
+.risk input[type=range] { width: 100%; }
+.risk .val { font-family: var(--head); font-size: 1.3rem; }
+.riskgrid { display: grid; grid-template-columns: auto repeat(5, 1fr); gap: 3px; font-size: 0.78rem; }
+.riskgrid .c { aspect-ratio: 1.6; display: grid; place-items: center; border-radius: 3px; color: var(--on-hl); }
+.riskgrid .c.low { background: color-mix(in srgb, var(--hl-green) 70%, var(--card)); }
+.riskgrid .c.med { background: color-mix(in srgb, var(--hl-yellow) 75%, var(--card)); }
+.riskgrid .c.high { background: color-mix(in srgb, var(--hl-orange) 85%, var(--card)); }
+.riskgrid .c.crit { background: color-mix(in srgb, var(--hl-pink) 95%, var(--card)); }
+.riskgrid .c.on { outline: 3px solid var(--ink); outline-offset: -1px; font-weight: 700; }
+.riskgrid .ax { color: var(--pencil); display: grid; place-items: center; }
+.risk-out { font-size: 1.1rem; margin-top: 10px; }
+@media (max-width: 640px) { .risk { grid-template-columns: 1fr; } }
+
+/* ---------- Permission switches (least privilege) ---------- */
+.perms { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 14px; margin: 6px 0 10px; }
+.perms label { display: flex; gap: 8px; align-items: center; font-size: 0.98rem; background: var(--card);
+  border: 1px solid var(--rule); border-radius: var(--radius); padding: 5px 8px; cursor: pointer; }
+.perms label.need { border-color: var(--good); }
+.perms label.extra { border-color: var(--redpen); }
+@media (max-width: 640px) { .perms { grid-template-columns: 1fr; } }
+
+/* ---------- Layers: an attack goes down through the defences ---------- */
+.layers { display: grid; gap: 6px; }
+.layer { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: center; padding: 7px 10px;
+  border: 1px solid var(--rule); border-radius: var(--radius); background: var(--card); }
+.layer.off { opacity: 0.55; border-style: dashed; }
+.layer .verdict { font-family: var(--head); font-size: 1.05rem; min-width: 7.5em; text-align: right; }
+.layer.stop { background: var(--note-green); border-color: var(--good); }
+.layer.pass { background: var(--note-pink); }
+.attacker { font-family: var(--head); font-size: 1.15rem; margin-bottom: 6px; }
+.outcome { font-family: var(--head); font-size: 1.2rem; margin-top: 8px; min-height: 1.5em; }
+
+/* ---------- Chat and prompt views ---------- */
+.chat { display: grid; gap: 8px; }
+.msg { padding: 8px 12px; border-radius: 10px; max-width: 92%; font-size: 1rem; line-height: 1.4; white-space: pre-wrap; }
+.msg.user { justify-self: end; background: var(--note-blue); color: var(--ink); }
+.msg.bot { justify-self: start; background: var(--card); border: 1px solid var(--rule); }
+.msg.bot.bad { background: var(--note-pink); border-color: var(--redpen); }
+.msg .who { display: block; font-size: 0.75rem; color: var(--pencil); margin-bottom: 2px; }
+.prompt-view { font-family: var(--mono); font-size: 0.82rem; line-height: 1.5; background: var(--code-bg); color: var(--code-ink);
+  border-radius: var(--radius); padding: 10px 12px; white-space: pre-wrap; word-break: break-word; }
+.prompt-view .sys { color: var(--code-comment); }
+.prompt-view .tag { display: inline-block; font-family: var(--body); font-size: 0.7rem; padding: 0 6px; border-radius: 3px; margin-right: 6px;
+  background: var(--hl-yellow); color: var(--on-hl); }
+.prompt-view .tag.u { background: var(--hl-blue); }
+.prompt-view .tag.d { background: var(--hl-orange); }
+.prompt-view .inj { background: color-mix(in srgb, var(--hl-pink) 45%, transparent); }
+.ask { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+.ask input { flex: 1 1 260px; font: inherit; font-size: 1rem; padding: 6px 10px; border: 1.5px solid var(--ink);
+  border-radius: var(--radius); background: var(--paper); color: var(--ink); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.chips button { font-size: 0.85rem; padding: 3px 10px; }
+.twocol { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.twocol h4 { font-family: var(--head); font-weight: 400; font-size: 1.1rem; margin: 0 0 6px; }
+@media (max-width: 700px) { .twocol { grid-template-columns: 1fr; } }
+.email { background: var(--card); border: 1px solid var(--rule); border-radius: var(--radius); padding: 10px 12px; font-size: 0.95rem; line-height: 1.45; }
+.email .hidden-ink { color: var(--card); }   /* white-on-white text, as an attacker would hide it */
+.email.reveal .hidden-ink { color: var(--redpen); background: var(--note-pink); }
+
+/* ---------- Filter test table ---------- */
+table.results { border-collapse: collapse; width: 100%; font-size: 0.9rem; }
+table.results td, table.results th { border-bottom: 1px solid var(--rule); padding: 5px 6px; text-align: left; vertical-align: top; }
+table.results th { color: var(--pencil); font-weight: 600; }
+table.results td.mono { font-family: var(--mono); font-size: 0.78rem; }
+table.results .ok { color: var(--good); font-weight: 700; }
+table.results .no { color: var(--redpen); font-weight: 700; }
+.toggles { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-bottom: 10px; }
+.toggles label { display: flex; gap: 6px; align-items: center; font-size: 0.95rem; cursor: pointer; }
+
+/* ---------- Home: certification map ---------- */
+.certmap .stage { font-family: var(--head); font-size: 1.05rem; color: var(--pencil); margin: 10px 0 4px; }
+.certmap .stage:first-child { margin-top: 0; }
+.certmap .row { display: flex; flex-wrap: wrap; gap: 6px; }
+.certmap button { font-size: 0.9rem; padding: 3px 10px; }
+.certmap button[aria-pressed="true"] { background: var(--hl-yellow); color: var(--on-hl); }
+.certmap .covers { margin-top: 12px; font-size: 0.95rem; line-height: 1.5; min-height: 4.5em; }
+.certmap .covers ul { margin: 4px 0 0; padding-left: 1.2em; }
+.certmap .covers .when { color: var(--pencil); }
+.certmap .covers a { color: var(--pen); }
+@media (max-width: 640px) {
+  .layer { grid-template-columns: 1fr auto; }
+  .layer > span:not(.verdict) { grid-column: 1 / -1; grid-row: 2; }
+  .layer .verdict { min-width: 0; }
+  .riskgrid { font-size: 0.7rem; }
+}

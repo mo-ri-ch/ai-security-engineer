@@ -1,0 +1,121 @@
+// sec.js — this course's own activities (loaded after common.js, so addReset is available).
+//
+//  Sorting rows (file each item under one answer):
+//    <div class="sort"> <div class="sort-row" data-ans="C" data-why="Why, shown after a pick">
+//      <div class="item">…</div> <div class="pick"><button data-v="C">…</button>…</div> </div> … </div>
+//
+//  Practice problems:
+//    <div class="prob" data-ans="12">            a typed number (data-tol for a range)
+//    <div class="prob" data-ans="B">             or option buttons: <div class="opts"><button data-v="B">…</button></div>
+//      <div class="pq">question</div> <div class="prow">[input or .opts] <button class="check">Check</button>
+//      <button class="show">Show working</button></div> <div class="hint" hidden>…</div> <div class="work" hidden>…</div>
+//
+//  Home page: <div class="certmap" id="certMap"></div> → certifications, and the lessons that prepare for each.
+
+function setupSorts() {
+  document.querySelectorAll(".sort").forEach(sort => {
+    const rows = [...sort.querySelectorAll(".sort-row")];
+    let score = sort.parentElement.querySelector(".sort-score");
+    if (!score) { score = document.createElement("div"); score.className = "sort-score"; sort.after(score); }
+    const state = new Map();
+    function render() {
+      const right = [...state.values()].filter(Boolean).length;
+      score.textContent = state.size ? `${right} of ${rows.length} right` + (right === rows.length ? " ✓ All sorted." : "") : "";
+    }
+    rows.forEach(row => {
+      const why = document.createElement("div"); why.className = "why"; row.appendChild(why);
+      row.querySelectorAll(".pick button").forEach(b => b.addEventListener("click", () => {
+        row.querySelectorAll(".pick button").forEach(x => x.classList.remove("right", "wrong"));
+        const ok = b.dataset.v === row.dataset.ans;
+        b.classList.add(ok ? "right" : "wrong");
+        why.textContent = (ok ? "Right. " : "Not quite. ") + (row.dataset.why || "");
+        if (!state.has(row) || ok) state.set(row, ok);
+        render();
+      }));
+    });
+    addReset(sort, () => {
+      rows.forEach(row => { row.querySelectorAll(".pick button").forEach(x => x.classList.remove("right", "wrong")); row.querySelector(".why").textContent = ""; });
+      state.clear(); render();
+    });
+  });
+}
+
+function setupProbs() {
+  const boxes = new Set();
+  document.querySelectorAll(".prob").forEach(p => {
+    const input = p.querySelector("input"), opts = [...p.querySelectorAll(".opts button")];
+    const check = p.querySelector(".check"), show = p.querySelector(".show");
+    const hint = p.querySelector(".hint"), work = p.querySelector(".work");
+    const res = document.createElement("div"); res.className = "res"; (work || hint || p.lastElementChild).before(res);
+    let picked = null;
+    opts.forEach(b => b.addEventListener("click", () => {
+      opts.forEach(x => x.setAttribute("aria-pressed", "false"));
+      b.setAttribute("aria-pressed", "true"); picked = b.dataset.v;
+      if (!check) grade();
+    }));
+    function grade() {
+      let ok;
+      if (input) {
+        const v = parseFloat(String(input.value).replace(/,/g, "")), want = parseFloat(p.dataset.ans), tol = parseFloat(p.dataset.tol || "0");
+        if (isNaN(v)) { res.textContent = "Type a number first."; res.className = "res bad"; return; }
+        ok = Math.abs(v - want) <= tol + 1e-9;
+      } else {
+        if (picked == null) { res.textContent = "Pick an answer first."; res.className = "res bad"; return; }
+        ok = picked === p.dataset.ans;
+      }
+      res.textContent = ok ? "✓ Right." : "Not yet. Look at the hint, then try again.";
+      res.className = "res " + (ok ? "good" : "bad");
+      if (hint) hint.hidden = ok;
+      p.classList.toggle("solved", ok);
+    }
+    if (check) check.addEventListener("click", grade);
+    if (input) input.addEventListener("keydown", e => { if (e.key === "Enter") grade(); });
+    if (show && work) show.addEventListener("click", () => { work.hidden = !work.hidden; show.textContent = work.hidden ? "Show working" : "Hide working"; });
+    p._reset = () => {
+      if (input) input.value = ""; picked = null;
+      opts.forEach(x => x.setAttribute("aria-pressed", "false"));
+      res.textContent = ""; res.className = "res"; p.classList.remove("solved");
+      if (hint) hint.hidden = true;
+      if (work) { work.hidden = true; if (show) show.textContent = "Show working"; }
+    };
+    const box = p.closest(".activity"); if (box) boxes.add(box);
+  });
+  boxes.forEach(box => addReset(box.firstElementChild, () => box.querySelectorAll(".prob").forEach(p => p._reset())));
+}
+
+// ---------- Home page: which lessons prepare for which certification ----------
+const CERT_STAGES = [
+  { when: "1 · During the course", certs: ["Security+", "AZ-500", "SC-200"] },
+  { when: "2 · At the end of the course", certs: ["SecAI+", "ISO 42001", "AI-102", "SC-300"] },
+  { when: "3 · Optional, offensive", certs: ["HTB COAE"] },
+  { when: "4 · After about 5 years of experience", certs: ["CISSP", "AAISM"] },
+];
+const CERT_NAMES = {
+  "Security+": "CompTIA Security+: the standard first security certification.",
+  "AZ-500": "Microsoft Azure Security Engineer Associate.",
+  "SC-200": "Microsoft Security Operations Analyst: Defender, Sentinel and KQL.",
+  "SC-300": "Microsoft Identity and Access Administrator: Entra.",
+  "SecAI+": "CompTIA SecAI+ (launched February 2026): securing AI and using AI for security.",
+  "ISO 42001": "ISO/IEC 42001 Lead Implementer: running an AI management system.",
+  "AI-102": "Microsoft Azure AI Engineer Associate: building on Azure AI.",
+  "HTB COAE": "Hack The Box Certified Offensive AI Expert: attacking AI systems, with permission.",
+  "CISSP": "ISC2 CISSP: needs 5 years of security work (pass early to become an Associate of ISC2).",
+  "AAISM": "ISACA Advanced in AI Security Management: needs an active CISSP or CISM first.",
+};
+function setupCertMap() {
+  const box = document.getElementById("certMap");
+  if (!box) return;
+  box.innerHTML = CERT_STAGES.map(s => `<div class="stage">${s.when}</div><div class="row">${
+    s.certs.map(c => `<button type="button" data-cert="${c}" aria-pressed="false">${c}</button>`).join("")}</div>`).join("") +
+    '<div class="covers" aria-live="polite">Pick a certification to see which lessons prepare you for it.</div>';
+  const covers = box.querySelector(".covers");
+  box.querySelectorAll("[data-cert]").forEach(b => b.addEventListener("click", () => {
+    box.querySelectorAll("[data-cert]").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+    const c = b.dataset.cert, list = LESSONS.filter(l => (l.certs || []).includes(c));
+    covers.innerHTML = `<b>${CERT_NAMES[c] || c}</b>` + (list.length
+      ? `<ul>${list.map(l => `<li>${l.ready ? `<a href="lessons/${l.file}">Lesson ${l.n}: ${l.title}</a>` : `Lesson ${l.n}: ${l.title} <span class="when">(soon)</span>`}</li>`).join("")}</ul>`
+      : "<br>Covered by the course as background.");
+  }));
+}
+
+document.addEventListener("DOMContentLoaded", () => { setupSorts(); setupProbs(); setupCertMap(); });
