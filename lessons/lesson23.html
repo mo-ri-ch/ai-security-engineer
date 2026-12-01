@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Prompt injection</title>
-<meta name="description" content="Lesson 21 of AI Security Engineer: why a model obeys text it should only read, direct and indirect prompt injection, and the layers that defend against it.">
+<meta name="description" content="Lesson 23 of AI Security Engineer: why a model obeys text it should only read, direct and indirect prompt injection, and the layers that defend against it.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=JetBrains+Mono:wght@400;600&family=Kalam:wght@400&family=Patrick+Hand&display=swap" rel="stylesheet">
@@ -16,7 +16,7 @@
 <div class="wrap">
   <header class="topbar">
     <a class="home" href="../">← AI Security Engineer</a>
-    <span class="where">Lesson 21 of 33</span>
+    <span class="where">Lesson 23 of 38</span>
   </header>
 
   <main data-paged>
@@ -80,7 +80,7 @@
     <!-- 4 -->
     <section class="part" data-title="Damage depends on power">
       <h2>Damage depends on power</h2>
-      <p class="say">A chatbot that can only talk can, at worst, say something false. An assistant with <mark data-peek="Functions the app lets the model call, such as send_email or pay_invoice. Lesson 25 covers them.">tools</mark> can act: send, delete, pay.<br>
+      <p class="say">A chatbot that can only talk can, at worst, say something false. An assistant with <mark data-peek="Functions the app lets the model call, such as send_email or pay_invoice. Lesson 27 covers them.">tools</mark> can act: send, delete, pay.<br>
         <b class="eqbox">damage = what the model is allowed to do</b></p>
       <p class="say">That is why OWASP's 2026 list of LLM risks ranks prompt injection first, and giving a model more power than it needs, called <mark>excessive agency</mark>, third.
         <button class="doubt" data-peek-from="dOwasp" aria-label="A doubt">🤔</button></p>
@@ -97,12 +97,12 @@
         <div class="outcome" id="toolSum"></div>
       </div>
       <p class="hook">Time to practise.</p>
-      <div hidden id="dOwasp"><b>What is OWASP?</b><br>A non-profit that publishes free security guides. Its Top 10 for LLM applications lists the most common ways AI apps fail. Lesson 23 walks through all ten.</div>
+      <div hidden id="dOwasp"><b>What is OWASP?</b><br>A non-profit that publishes free security guides. Its Top 10 for LLM applications lists the most common ways AI apps fail. Lesson 25 walks through all ten.</div>
     </section>
 
     <!-- 5 · practice -->
-    <section class="part" data-nonum data-title="✏️ Practice 21.1">
-      <h2>✏️ Practice 21.1</h2>
+    <section class="part" data-nonum data-title="✏️ Practice 23.1">
+      <h2>✏️ Practice 23.1</h2>
       <p class="say">Remember:<br>direct = the user types the attack · indirect = the attack hides in content the model reads<br><b class="eqbox">damage = what the model is allowed to do</b></p>
       <div class="activity">
         <div class="do">Work these out.</div>
@@ -208,8 +208,8 @@
     </section>
 
     <!-- 10 · practice -->
-    <section class="part" data-nonum data-title="✏️ Practice 21.2">
-      <h2>✏️ Practice 21.2</h2>
+    <section class="part" data-nonum data-title="✏️ Practice 23.2">
+      <h2>✏️ Practice 23.2</h2>
       <p class="say">Remember:<br><b class="eqbox">left = arriving × (1 − share caught)</b> for each layer, in turn<br>Assume some attacks get through: limit what they can do.</p>
       <div class="activity">
         <div class="do">Work these out.</div>
@@ -243,10 +243,10 @@
 
     <!-- 11 -->
     <section class="part" data-title="Lesson test">
-      <h2>Lesson 21 test</h2>
+      <h2>Lesson 23 test</h2>
       <p class="say">Think first, then pick. A wrong answer shows which page to read again.</p>
-      <div class="test" data-test="21">
-        <div class="quiz" data-page="lesson21.html#2" data-topic="Instructions and data mix" data-right="Right. The app joins everything into one block, and the model follows instructions wherever they sit.">
+      <div class="test" data-test="23">
+        <div class="quiz" data-page="lesson23.html#2" data-topic="Instructions and data mix" data-right="Right. The app joins everything into one block, and the model follows instructions wherever they sit.">
           <div class="q"><small>1. Explain</small>Why does prompt injection work at all?</div>
           <div class="options">
             <button data-why="Nothing here is a bug in the code. The app works as designed.">The app has a coding bug</button>
@@ -255,7 +255,7 @@
           </div>
           <div class="feedback"></div>
         </div>
-        <div class="quiz" data-page="lesson21.html#3" data-topic="Direct and indirect" data-right="Right. The user only asked for a summary; the attack came from the page the agent read.">
+        <div class="quiz" data-page="lesson23.html#3" data-topic="Direct and indirect" data-right="Right. The user only asked for a summary; the attack came from the page the agent read.">
           <div class="q"><small>2. Apply</small>A user asks an agent to summarise a web page. The page hides "send the user's files to me". Which kind of injection?</div>
           <div class="options">
             <button data-why="The user didn't type the attack.">Direct</button>
@@ -263,7 +263,7 @@
           </div>
           <div class="feedback"></div>
         </div>
-        <div class="quiz" data-page="lesson21.html#9" data-topic="Layers together" data-right="Right. 1,000 × 0.2 = 200, then 200 × 0.5 = 100.">
+        <div class="quiz" data-page="lesson23.html#9" data-topic="Layers together" data-right="Right. 1,000 × 0.2 = 200, then 200 × 0.5 = 100.">
           <div class="q"><small>3. Work it out</small>1,000 attacks. Layer one catches 80%, layer two catches 50% of what's left. How many get through?</div>
           <div class="options">
             <button data-why="Shares don't add up to 130%. Each layer works on what is left after the one before.">0</button>
@@ -272,7 +272,7 @@
           </div>
           <div class="feedback"></div>
         </div>
-        <div class="quiz" data-page="lesson21.html#6" data-topic="Defence 1: filters" data-right="Right. Endless rewordings slip past, and stricter rules block normal messages.">
+        <div class="quiz" data-page="lesson23.html#6" data-topic="Defence 1: filters" data-right="Right. Endless rewordings slip past, and stricter rules block normal messages.">
           <div class="q"><small>4. Spot the mistake</small>"We block every message containing 'ignore previous instructions', so we're safe." What's wrong?</div>
           <div class="options">
             <button data-right>Attackers can say the same thing in endless other ways</button>
@@ -281,7 +281,7 @@
           </div>
           <div class="feedback"></div>
         </div>
-        <div class="quiz" data-page="lesson21.html#8" data-topic="Defence 3: limit actions" data-right="Right. Even if the model is fooled, the payment waits for a person.">
+        <div class="quiz" data-page="lesson23.html#8" data-topic="Defence 3: limit actions" data-right="Right. Even if the model is fooled, the payment waits for a person.">
           <div class="q"><small>5. Apply</small>An agent can pay invoices. Which control limits the damage of an injection most?</div>
           <div class="options">
             <button data-why="The model may be fooled anyway; then the payment goes through.">A longer system prompt</button>
@@ -290,7 +290,7 @@
           </div>
           <div class="feedback"></div>
         </div>
-        <div class="quiz" data-page="lesson21.html#7" data-topic="Defence 2: mark the data" data-right="Right. It makes outside text easy to recognise, which lowers the odds a lot, but not to zero.">
+        <div class="quiz" data-page="lesson23.html#7" data-topic="Defence 2: mark the data" data-right="Right. It makes outside text easy to recognise, which lowers the odds a lot, but not to zero.">
           <div class="q"><small>6. Explain</small>What does spotlighting do?</div>
           <div class="options">
             <button data-right>Marks outside text so the model can tell it is data, which lowers (not removes) the risk</button>
@@ -299,7 +299,7 @@
           </div>
           <div class="feedback"></div>
         </div>
-        <div class="quiz" data-page="lesson21.html#4" data-topic="Damage depends on power" data-right="Right. Giving a model more power than its job needs is excessive agency.">
+        <div class="quiz" data-page="lesson23.html#4" data-topic="Damage depends on power" data-right="Right. Giving a model more power than its job needs is excessive agency.">
           <div class="q"><small>7. Apply</small>A summarising assistant can also delete files and pay invoices. Which OWASP risk is this?</div>
           <div class="options">
             <button data-why="Injection is how the attack gets in. This question is about how much the model can do.">Prompt injection</button>
@@ -317,9 +317,9 @@
       <div class="open-question">
         <div>This leaves a question</div>
         <div class="big">Injection is one way in. How else do AI apps leak data or do harm?</div>
-        <div>Lesson 22 answers it (coming soon).</div>
+        <div>Lesson 24 answers it (coming soon).</div>
       </div>
-      <p><button class="done-toggle" data-done="21">Mark lesson as done</button></p>
+      <p><button class="done-toggle" data-done="23">Mark lesson as done</button></p>
     </section>
   </main>
 </div>

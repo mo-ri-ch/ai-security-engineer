@@ -86,8 +86,8 @@ function setupProbs() {
 // ---------- Home page: which lessons prepare for which certification ----------
 const CERT_STAGES = [
   { when: "1 · During the course", certs: ["Security+", "AZ-500", "SC-200"] },
-  { when: "2 · At the end of the course", certs: ["SecAI+", "ISO 42001", "AI-102", "SC-300"] },
-  { when: "3 · Optional, offensive", certs: ["HTB COAE"] },
+  { when: "2 · At the end of the course", certs: ["SecAI+", "AI-102", "SC-300", "CKS", "ISO 42001"] },
+  { when: "3 · Next steps, with some experience", certs: ["SC-100", "HTB COAE"] },
   { when: "4 · After about 5 years of experience", certs: ["CISSP", "AAISM"] },
 ];
 const CERT_NAMES = {
@@ -98,7 +98,9 @@ const CERT_NAMES = {
   "SecAI+": "CompTIA SecAI+ (launched February 2026): securing AI and using AI for security.",
   "ISO 42001": "ISO/IEC 42001 Lead Implementer: running an AI management system.",
   "AI-102": "Microsoft Azure AI Engineer Associate: building on Azure AI.",
-  "HTB COAE": "Hack The Box Certified Offensive AI Expert: attacking AI systems, with permission.",
+  "CKS": "Certified Kubernetes Security Specialist: a hands-on Kubernetes security exam (needs the CKA first).",
+  "SC-100": "Microsoft Cybersecurity Architect Expert: designing security across Microsoft. Needs an associate certification such as AZ-500, SC-200 or SC-300 first.",
+  "HTB COAE": "Hack The Box Certified Offensive AI Expert: attacking AI systems, with permission (optional).",
   "CISSP": "ISC2 CISSP: needs 5 years of security work (pass early to become an Associate of ISC2).",
   "AAISM": "ISACA Advanced in AI Security Management: needs an active CISSP or CISM first.",
 };
