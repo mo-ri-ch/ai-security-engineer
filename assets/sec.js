@@ -121,3 +121,38 @@ function setupCertMap() {
 }
 
 document.addEventListener("DOMContentLoaded", () => { setupSorts(); setupProbs(); setupCertMap(); });
+
+// ---------- Line-by-line stepper for short code ----------
+// secStepper(box, steps): box holds <pre class="sc"><code>…</code></pre>.
+// steps: [{ line: 1-based line number, vars: { name: "value" }, out: "printed so far", say: "what this line did" }]
+function secStepper(box, steps) {
+  const code = box.querySelector("pre.sc code");
+  const lines = code.textContent.replace(/\n$/, "").split("\n");
+  const esc = s => String(s).replace(/[&<>]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
+  code.innerHTML = lines.map((l, i) => `<span class="sl" data-n="${i + 1}">${esc(l) || " "}</span>`).join("\n");
+  const panel = document.createElement("div"); panel.className = "stepper";
+  panel.innerHTML = '<div class="row"><button type="button" class="sb">◀ Back</button><button type="button" class="primary sn">Next line ▶</button><span class="scount"></span></div>' +
+    '<p class="ssay" aria-live="polite"></p><div class="svars"></div><div class="sout-label">Output</div><pre class="sout term-out"></pre>';
+  box.appendChild(panel);
+  let at = 0;
+  function go(i) {
+    at = Math.max(0, Math.min(steps.length, i));
+    const s = steps[at - 1];
+    code.querySelectorAll(".sl").forEach(l => l.classList.toggle("now", !!s && +l.dataset.n === s.line));
+    panel.querySelector(".sb").hidden = at === 0;
+    panel.querySelector(".sn").hidden = at === steps.length;
+    panel.querySelector(".sn").textContent = at === 0 ? "▶ Run the first line" : "Next line ▶";
+    panel.querySelector(".scount").textContent = at ? `Step ${at} of ${steps.length}` : "";
+    panel.querySelector(".ssay").textContent = s ? s.say : "Press the button to run the code one line at a time.";
+    const prev = at > 1 ? steps[at - 2].vars : {};
+    const vars = s ? s.vars : {};
+    panel.querySelector(".svars").innerHTML = Object.keys(vars).length
+      ? `<table>${Object.entries(vars).map(([k, v]) => `<tr class="${prev[k] !== v ? "hot" : ""}"><td>${esc(k)}</td><td>${esc(v)}</td></tr>`).join("")}</table>`
+      : '<p class="sempty">No variables yet.</p>';
+    panel.querySelector(".sout").textContent = s ? s.out : "";
+  }
+  panel.querySelector(".sn").onclick = () => go(at + 1);
+  panel.querySelector(".sb").onclick = () => go(at - 1);
+  addReset(box, () => go(0));
+  go(0);
+}

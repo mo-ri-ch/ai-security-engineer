@@ -1,0 +1,399 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How web apps and APIs work</title>
+<meta name="description" content="Lesson 2 of AI Security Engineer: requests and responses, methods and status codes, HTTPS, cookies, tokens, APIs and logs, from a security point of view.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=JetBrains+Mono:wght@400;600&family=Kalam:wght@400&family=Patrick+Hand&display=swap" rel="stylesheet">
+<script>try{if(localStorage.getItem("notebook-theme")==="dark")document.documentElement.setAttribute("data-theme","dark")}catch(e){}</script>
+<link rel="stylesheet" href="https://mo-ri-ch.github.io/study-notebook-design/v1/style.css">
+<link rel="stylesheet" href="../assets/sec.css">
+</head>
+<body data-pen="green">
+<div class="wrap">
+  <header class="topbar">
+    <a class="home" href="../">← AI Security Engineer</a>
+    <span class="where">Lesson 2 of 38</span>
+  </header>
+
+  <main data-paged>
+    <div class="paged-head">
+      <h1>How web apps and APIs work</h1>
+      <div class="progress" aria-label="Lesson parts"></div>
+    </div>
+
+    <!-- 1 -->
+    <section class="part" data-title="A request and a response">
+      <h2>A request and a response</h2>
+      <p class="say">Every time you open a page, your browser sends a short text message to a server: "please give me this". That message is a <mark>request</mark>.</p>
+      <p class="say">The server sends a text message back, with the page or data inside. That is the <mark>response</mark>. The rules for writing both messages are called <mark data-peek="Short for HyperText Transfer Protocol: the agreed format for requests and responses on the web.">HTTP</mark>.</p>
+      <div class="activity">
+        <div class="do">Try it: build a request for a small online shop, then send it.</div>
+        <div class="row" style="margin-bottom:10px">
+          <label>Method <select id="rqM"><option>GET</option><option>POST</option></select></label>
+          <label>Path <select id="rqP"><option value="/products">/products</option><option value="/products/42">/products/42</option><option value="/basket">/basket</option><option value="/oops">/oops</option></select></label>
+          <button class="primary" id="rqSend">Send ▶</button>
+        </div>
+        <div class="twocol">
+          <div><h4>Request (browser → server)</h4><pre class="http" id="rqOut"></pre></div>
+          <div><h4>Response (server → browser)</h4><pre class="http" id="rsOut">(press Send)</pre></div>
+        </div>
+      </div>
+      <p class="hook">The first line of each message carries the most important words.</p>
+    </section>
+
+    <!-- 2 -->
+    <section class="part" data-title="Methods and status codes">
+      <h2>Methods and status codes</h2>
+      <p class="say">A request starts with a <mark>method</mark>: what you want done. <code>GET</code> reads something, <code>POST</code> sends new data, <code>PUT</code> changes it, <code>DELETE</code> removes it.</p>
+      <p class="say">A response starts with a three-digit <mark>status code</mark>. 2xx means it worked, 4xx means the request was wrong, 5xx means the server broke:<br>
+        200 OK · 201 created · 400 bad request · 401 who are you? · 403 not allowed · 404 not found · 429 too many requests · 500 server error
+        <button class="doubt" data-peek-from="d401" aria-label="A doubt">🤔</button></p>
+      <div class="activity">
+        <div class="do">Try it: which code fits each case?</div>
+        <div class="sort">
+          <div class="sort-row" data-ans="401" data-why="The server doesn't know who is asking: no valid login was sent.">
+            <div class="item">An app asks for your orders without sending any login</div>
+            <div class="pick"><button data-v="200">200</button><button data-v="401">401</button><button data-v="403">403</button><button data-v="429">429</button></div></div>
+          <div class="sort-row" data-ans="403" data-why="The server knows who you are; you just aren't allowed to do this.">
+            <div class="item">A signed-in normal user tries to open the admin page</div>
+            <div class="pick"><button data-v="200">200</button><button data-v="401">401</button><button data-v="403">403</button><button data-v="429">429</button></div></div>
+          <div class="sort-row" data-ans="429" data-why="The server is limiting how often one caller may ask.">
+            <div class="item">A script tries 500 passwords in one minute and gets blocked</div>
+            <div class="pick"><button data-v="200">200</button><button data-v="401">401</button><button data-v="403">403</button><button data-v="429">429</button></div></div>
+          <div class="sort-row" data-ans="200" data-why="A normal, successful read.">
+            <div class="item">You open the product list and it loads</div>
+            <div class="pick"><button data-v="200">200</button><button data-v="401">401</button><button data-v="403">403</button><button data-v="429">429</button></div></div>
+        </div>
+      </div>
+      <p class="hook">Time to practise.</p>
+      <div hidden id="d401"><b>401 says "Unauthorized". Isn't that the "not allowed" one?</b><br>The name is misleading. 401 really means "I don't know who you are" (failed authentication). 403 means "I know who you are, and the answer is no" (failed authorisation).</div>
+    </section>
+
+    <!-- 3 · practice -->
+    <section class="part" data-nonum data-title="✏️ Practice 2.1">
+      <h2>✏️ Practice 2.1</h2>
+      <p class="say">Remember:<br><code>GET</code> read · <code>POST</code> send new · <code>PUT</code> change · <code>DELETE</code> remove<br>2xx worked · 4xx the request was wrong · 5xx the server broke<br>401 who are you? · 403 not allowed · 404 not found · 429 too many</p>
+      <div class="activity">
+        <div class="do">Pick the best answer.</div>
+        <div class="prob" data-ans="DELETE">
+          <div class="pq">An admin removes a user account through the app. Which method does the request use?</div>
+          <div class="prow"><div class="opts"><button data-v="GET">GET</button><button data-v="POST">POST</button><button data-v="DELETE">DELETE</button></div><button class="check">Check</button><button class="show">Show working</button></div>
+          <div class="hint" hidden>Which method removes something?</div>
+          <div class="work" hidden>Removing is <code>DELETE</code>.</div>
+        </div>
+        <div class="prob" data-ans="5">
+          <div class="pq">A log shows a status code of 503. What is its first digit, and so which group is it in? Type the first digit.</div>
+          <div class="prow"><input inputmode="decimal" aria-label="First digit"><button class="check">Check</button><button class="show">Show working</button></div>
+          <div class="hint" hidden>The first digit of 503.</div>
+          <div class="work" hidden>5: the server broke (503 means "service unavailable"), not the caller.</div>
+        </div>
+        <div class="prob" data-ans="403">
+          <div class="pq">Ravi is signed in and asks to see the HR salary report. He isn't in HR. Which code should he get?</div>
+          <div class="prow"><div class="opts"><button data-v="401">401</button><button data-v="403">403</button><button data-v="404">404</button></div><button class="check">Check</button><button class="show">Show working</button></div>
+          <div class="hint" hidden>Does the server know who Ravi is?</div>
+          <div class="work" hidden>He is signed in, so the server knows him. He just isn't allowed: 403.</div>
+        </div>
+        <div class="prob" data-ans="30">
+          <div class="pq">In an hour of logs, 1,000 requests got 200, 600 got 401 and 30 got 500. How many show the server breaking?</div>
+          <div class="prow"><input inputmode="decimal" aria-label="Requests"><button class="check">Check</button><button class="show">Show working</button></div>
+          <div class="hint" hidden>Which group means the server broke?</div>
+          <div class="work" hidden>Only the 5xx codes: 30. (600 failed logins in an hour is worth a look too.)</div>
+        </div>
+      </div>
+      <p class="hook">Next: who else can read these messages on the way?</p>
+    </section>
+
+    <!-- 4 -->
+    <section class="part" data-title="HTTPS">
+      <h2>HTTPS: a sealed envelope</h2>
+      <p class="say">Requests travel through many machines: café Wi-Fi, your internet provider, routers on the way. With plain HTTP, anyone on that path can read them, passwords included.</p>
+      <p class="say"><mark>HTTPS</mark> scrambles each message so only your browser and the server can read it. This scrambling is called <mark>encryption</mark>. The padlock in the address bar means HTTPS is on.
+        <button class="doubt" data-peek-from="dPad" aria-label="A doubt">🤔</button></p>
+      <div class="activity">
+        <div class="do">Try it: you sign in on café Wi-Fi. What does someone watching the Wi-Fi see?</div>
+        <div class="row" style="margin-bottom:10px" id="tlsBtns"><button data-t="0" aria-pressed="true">http://</button><button data-t="1">https://</button></div>
+        <pre class="http" id="tlsOut"></pre>
+      </div>
+      <p class="hook">After you sign in, how does the server remember you?</p>
+      <div hidden id="dPad"><b>So a padlock means the site is safe?</b><br>No. It only means nobody on the way can read the messages. A fake bank site can have a padlock too.</div>
+    </section>
+
+    <!-- 5 -->
+    <section class="part" data-title="Cookies and sessions">
+      <h2>Cookies and sessions</h2>
+      <p class="say">HTTP has no memory: each request stands alone. So after you sign in, the server gives your browser a long random number to send back with every request. The server keeps a list of which number belongs to whom.</p>
+      <p class="say">That number is a <mark>session ID</mark>, and the browser stores it in a <mark>cookie</mark>: a small note a website saves in your browser.</p>
+      <div class="activity">
+        <div class="do">Try it: step through a sign-in.</div>
+        <div class="flow" id="ckFlow"></div>
+        <div class="row" style="margin-top:10px"><button id="ckBack">◀ Back</button><button class="primary" id="ckNext">Next step ▶</button><span class="hook" id="ckCount" style="margin:0"></span></div>
+      </div>
+      <p class="hook">Apps and other programs use a similar trick, called a token.</p>
+    </section>
+
+    <!-- 6 -->
+    <section class="part" data-title="APIs and tokens">
+      <h2>APIs and tokens</h2>
+      <p class="say">Not every request comes from a person reading a page. Programs talk to servers too, asking for data in a tidy format called <mark data-peek="JavaScript Object Notation: data written as name: value pairs in curly brackets, like {&quot;total&quot;: 1299}.">JSON</mark>. A set of addresses a program can call like this is an <mark>API</mark>.</p>
+      <p class="say">Instead of a cookie, the program sends a <mark>token</mark> in a request line called <code>Authorization</code>. The token proves who is calling. Then the server must still check the caller may see <b>this</b> data.</p>
+      <div class="activity">
+        <div class="do">Try it: Asha owns order 1041, Ravi owns order 1042. Call the API as different people.</div>
+        <div class="row" style="margin-bottom:10px">
+          <label>Caller <select id="apiWho"><option value="asha">Asha's token</option><option value="ravi">Ravi's token</option><option value="none">No token</option></select></label>
+          <label>Order <select id="apiId"><option>1041</option><option>1042</option></select></label>
+          <label><input type="checkbox" id="apiChk" checked> Server checks the order's owner</label>
+          <button class="primary" id="apiSend">Call ▶</button>
+        </div>
+        <div class="twocol"><pre class="http" id="apiReq"></pre><pre class="http" id="apiRes">(press Call)</pre></div>
+        <div class="outcome" id="apiSum"></div>
+      </div>
+      <p class="hook">Time to practise.</p>
+    </section>
+
+    <!-- 7 · practice -->
+    <section class="part" data-nonum data-title="✏️ Practice 2.2">
+      <h2>✏️ Practice 2.2</h2>
+      <p class="say">Remember:<br>HTTPS = encrypted, nobody on the way can read it (not "the site is safe")<br>session ID in a cookie, or a token in <code>Authorization</code>: proves who is calling<br>the server must still check the caller may see this data</p>
+      <div class="activity">
+        <div class="do">Pick the best answer.</div>
+        <div class="prob" data-ans="in">
+          <div class="pq">An attacker copies your session cookie from a shared computer. What can they do?</div>
+          <div class="prow"><div class="opts"><button data-v="in">Use the site as you, without your password</button><button data-v="pw">Read your password</button><button data-v="no">Nothing without the password</button></div><button class="check">Check</button><button class="show">Show working</button></div>
+          <div class="hint" hidden>What does the server use to recognise you after sign-in?</div>
+          <div class="work" hidden>The server recognises you by the session ID alone. Whoever sends it is treated as you. That is why sessions expire, and why cookies are guarded.</div>
+        </div>
+        <div class="prob" data-ans="no">
+          <div class="pq">A login page has a padlock. Does that prove it's the real company's site?</div>
+          <div class="prow"><div class="opts"><button data-v="yes">Yes</button><button data-v="no">No</button></div><button class="check">Check</button><button class="show">Show working</button></div>
+          <div class="hint" hidden>What does the padlock actually promise?</div>
+          <div class="work" hidden>The padlock means the messages are encrypted. A fake site can have one too.</div>
+        </div>
+        <div class="prob" data-ans="chk">
+          <div class="pq">With his own valid token, Ravi changes the address from /orders/1042 to /orders/1041 and sees Asha's order. What went wrong?</div>
+          <div class="prow"><div class="opts"><button data-v="tok">His token was stolen</button><button data-v="chk">The server didn't check who owns order 1041</button><button data-v="tls">HTTPS was off</button></div><button class="check">Check</button><button class="show">Show working</button></div>
+          <div class="hint" hidden>The token was really his. What did the server forget?</div>
+          <div class="work" hidden>The token proved who Ravi was. The server never checked whether order 1041 was his. This mistake is the most common API flaw; Lesson 7 covers it.</div>
+        </div>
+      </div>
+      <p class="hook">Every request leaves a trace. Security teams read those traces.</p>
+    </section>
+
+    <!-- 8 -->
+    <section class="part" data-title="Reading the logs">
+      <h2>Reading the logs</h2>
+      <p class="say">Servers write one line for each request: when, from which address, what was asked, and the status code. These lines are the <mark>logs</mark>, and they are how attacks are spotted.</p>
+      <p class="say">Each device on the internet has an address like <code>203.0.113.9</code>, its <mark>IP address</mark>. Many failed sign-ins from one IP, then a success, is a classic warning sign.</p>
+      <div class="activity">
+        <div class="do">Find it: read the log, then answer.</div>
+        <pre class="log">09:14:02  198.51.100.7   GET  /products        200
+09:14:05  203.0.113.9    POST /login           401
+09:14:05  203.0.113.9    POST /login           401
+09:14:06  203.0.113.9    POST /login           401
+09:14:06  198.51.100.7   GET  /basket          200
+09:14:07  203.0.113.9    POST /login           401
+09:14:08  203.0.113.9    POST /login           200
+09:14:09  203.0.113.9    GET  /admin/users     200</pre>
+        <div class="prob" data-ans="9">
+          <div class="pq">Which address is guessing passwords?</div>
+          <div class="prow"><div class="opts"><button data-v="7">198.51.100.7</button><button data-v="9">203.0.113.9</button></div><button class="check">Check</button></div>
+          <div class="hint" hidden>Look for many 401s on /login.</div>
+        </div>
+        <div class="prob" data-ans="0908">
+          <div class="pq">At what time did the guessing succeed?</div>
+          <div class="prow"><div class="opts"><button data-v="0905">09:14:05</button><button data-v="0908">09:14:08</button><button data-v="0909">09:14:09</button></div><button class="check">Check</button></div>
+          <div class="hint" hidden>Find the first 200 on /login from that address.</div>
+        </div>
+      </div>
+      <p class="hook">AI apps are web apps too. Here is what that means.</p>
+    </section>
+
+    <!-- 9 -->
+    <section class="part" data-title="AI apps are web apps">
+      <h2>AI apps are web apps too</h2>
+      <p class="say">When a chatbot answers you, your message goes to the app's server, and the server sends a request to the AI model's API. It is a normal POST with JSON inside, and an <mark>API key</mark>: a secret that proves which customer is paying.</p>
+      <pre class="http">POST /v1/chat
+Authorization: Bearer sk-live-8f3…   ← the API key
+{"messages": [{"role": "system", "content": "You are a helpful HR assistant."},
+              {"role": "user", "content": "How many days of leave do I get?"}]}</pre>
+      <div class="activity">
+        <div class="do">Try it: anyone with the key can use the model on your bill. Where may it live?</div>
+        <div class="sort">
+          <div class="sort-row" data-ans="u" data-why="Anything the browser downloads, any visitor can read with the browser's own tools.">
+            <div class="item">In the JavaScript the browser downloads</div>
+            <div class="pick"><button data-v="s">Safe</button><button data-v="u">Unsafe</button></div></div>
+          <div class="sort-row" data-ans="s" data-why="Only the server reads it; it never reaches visitors.">
+            <div class="item">In a setting on the server, read when the app starts</div>
+            <div class="pick"><button data-v="s">Safe</button><button data-v="u">Unsafe</button></div></div>
+          <div class="sort-row" data-ans="u" data-why="Code shared on GitHub keeps every old version. Bots scan it for keys within minutes.">
+            <div class="item">Typed into config.py and pushed to GitHub</div>
+            <div class="pick"><button data-v="s">Safe</button><button data-v="u">Unsafe</button></div></div>
+          <div class="sort-row" data-ans="s" data-why="A vault built for secrets, with access rules and logs. Lesson 17 covers it.">
+            <div class="item">In Azure Key Vault, fetched by the server</div>
+            <div class="pick"><button data-v="s">Safe</button><button data-v="u">Unsafe</button></div></div>
+        </div>
+      </div>
+      <p class="hook">Ready? A short test on everything in this lesson.</p>
+    </section>
+
+    <!-- 10 -->
+    <section class="part" data-title="Lesson test">
+      <h2>Lesson 2 test</h2>
+      <p class="say">Think first, then pick. A wrong answer shows which page to read again.</p>
+      <div class="test" data-test="2">
+        <div class="quiz" data-page="lesson2.html#2" data-topic="Methods and status codes" data-right="Right. No valid sign-in was sent, so the server doesn't know who is asking.">
+          <div class="q"><small>1. Predict</small>A program calls an API with an expired token. Which status code comes back?</div>
+          <div class="options">
+            <button data-right>401</button>
+            <button data-why="403 means the server knows you but says no. An expired token means it doesn't know you at all.">403</button>
+            <button data-why="The address exists; the problem is the caller.">404</button>
+          </div>
+          <div class="feedback"></div>
+        </div>
+        <div class="quiz" data-page="lesson2.html#4" data-topic="HTTPS" data-right="Right. HTTPS hides the message from people on the way; it says nothing about who runs the site.">
+          <div class="q"><small>2. Spot the mistake</small>"The site uses HTTPS, so it can't be a fake." What's wrong?</div>
+          <div class="options">
+            <button data-right>HTTPS only stops others reading the messages; fake sites can use it too</button>
+            <button data-why="HTTPS does encrypt the messages. The mistake is what people think it proves.">HTTPS doesn't encrypt anything</button>
+            <button data-why="Fakes can use HTTPS just as easily.">Nothing; HTTPS proves the site is real</button>
+          </div>
+          <div class="feedback"></div>
+        </div>
+        <div class="quiz" data-page="lesson2.html#5" data-topic="Cookies and sessions" data-right="Right. The session ID is what the server trusts after sign-in, so whoever holds it is you.">
+          <div class="q"><small>3. Apply</small>Why do attackers try to steal session cookies?</div>
+          <div class="options">
+            <button data-right>The server treats whoever sends the session ID as you</button>
+            <button data-why="The cookie holds a random number, not your password.">The cookie contains your password</button>
+            <button data-why="Cookies don't change the server's settings.">Cookies let them change the server's settings</button>
+          </div>
+          <div class="feedback"></div>
+        </div>
+        <div class="quiz" data-page="lesson2.html#6" data-topic="APIs and tokens" data-right="Right. The token says who is calling; the server must also check this order belongs to them.">
+          <div class="q"><small>4. Apply</small>A valid token is enough to let a caller see any order. What is missing?</div>
+          <div class="options">
+            <button data-why="The token already proves who is calling.">A second token</button>
+            <button data-right>A check that the order belongs to the caller</button>
+            <button data-why="HTTPS protects the message on the way; it doesn't decide who sees which order.">HTTPS</button>
+          </div>
+          <div class="feedback"></div>
+        </div>
+        <div class="quiz" data-page="lesson2.html#8" data-topic="Reading the logs" data-right="Right. Many 401s from one address, then a 200, means a guess worked.">
+          <div class="q"><small>5. Read</small>One IP has 40 lines of <code>POST /login 401</code>, then one <code>POST /login 200</code>. What most likely happened?</div>
+          <div class="options">
+            <button data-why="Forty failures in a row, then a success, is the pattern a guessing script makes, not a forgetful person.">A user forgot their password once</button>
+            <button data-right>Someone guessed passwords until one worked</button>
+            <button data-why="500s would show a broken server. These are 401s and a 200.">The server crashed</button>
+          </div>
+          <div class="feedback"></div>
+        </div>
+        <div class="quiz" data-page="lesson2.html#9" data-topic="AI apps are web apps" data-right="Right. Anything sent to the browser can be read by any visitor.">
+          <div class="q"><small>6. Spot the mistake</small>A chatbot's web page calls the AI model directly, with the API key in its JavaScript. What's the problem?</div>
+          <div class="options">
+            <button data-right>Any visitor can read the key and use the model on the company's bill</button>
+            <button data-why="Speed isn't the issue. The key is exposed.">The page loads too slowly</button>
+            <button data-why="The model works fine; the problem is who else can now use it.">The model can't read JSON</button>
+          </div>
+          <div class="feedback"></div>
+        </div>
+      </div>
+      <p class="hook">One last page: what's next.</p>
+    </section>
+
+    <!-- 11 -->
+    <section class="part" data-title="What's next?">
+      <h2>What's next?</h2>
+      <div class="open-question">
+        <div>This leaves a question</div>
+        <div class="big">Security work means checking a lot of things. How do we automate it?</div>
+        <div><a href="lesson3.html">Lesson 3 answers it.</a></div>
+      </div>
+      <p><button class="done-toggle" data-done="2">Mark lesson as done</button></p>
+    </section>
+  </main>
+</div>
+
+<nav class="pagebar" aria-label="Move between parts">
+  <div class="inner">
+    <button data-page-back>← Previous</button>
+    <span data-page-label></span>
+    <button class="primary" data-page-next>Next →</button>
+  </div>
+</nav>
+
+<script src="../assets/course.js"></script>
+<script src="https://mo-ri-ch.github.io/study-notebook-design/v1/common.js"></script>
+<script src="https://mo-ri-ch.github.io/study-notebook-design/v1/pen.js"></script>
+<script src="https://mo-ri-ch.github.io/study-notebook-design/v1/guide.js"></script>
+<script src="../assets/sec.js"></script>
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  // ---------- 1 · Request and response ----------
+  const M = document.getElementById("rqM"), P = document.getElementById("rqP"), rq = document.getElementById("rqOut"), rs = document.getElementById("rsOut");
+  const RESP = {
+    "GET /products": "HTTP/1.1 200 OK\nContent-Type: application/json\n\n[{\"id\": 42, \"name\": \"Kettle\", \"price\": 1299}, …]",
+    "GET /products/42": "HTTP/1.1 200 OK\nContent-Type: application/json\n\n{\"id\": 42, \"name\": \"Kettle\", \"price\": 1299}",
+    "GET /basket": "HTTP/1.1 401 Unauthorized\n\n{\"error\": \"Sign in to see your basket\"}",
+    "GET /oops": "HTTP/1.1 404 Not Found\n\n{\"error\": \"No such page\"}",
+    "POST /products": "HTTP/1.1 403 Forbidden\n\n{\"error\": \"Only staff can add products\"}",
+    "POST /products/42": "HTTP/1.1 400 Bad Request\n\n{\"error\": \"Send new products to /products\"}",
+    "POST /basket": "HTTP/1.1 401 Unauthorized\n\n{\"error\": \"Sign in to add to your basket\"}",
+    "POST /oops": "HTTP/1.1 404 Not Found\n\n{\"error\": \"No such page\"}",
+  };
+  const req = () => `${M.value} ${P.value} HTTP/1.1\nHost: shop.example.com\n${M.value === "POST" ? "Content-Type: application/json\n\n{\"product\": 42, \"quantity\": 1}" : ""}`;
+  M.onchange = P.onchange = () => { rq.textContent = req(); rs.textContent = "(press Send)"; };
+  document.getElementById("rqSend").onclick = () => { rq.textContent = req(); rs.textContent = RESP[`${M.value} ${P.value}`]; };
+  rq.textContent = req();
+  addReset(rq, () => { M.value = "GET"; P.value = "/products"; rq.textContent = req(); rs.textContent = "(press Send)"; });
+
+  // ---------- 4 · HTTP vs HTTPS ----------
+  const tlsOut = document.getElementById("tlsOut"), tb = [...document.querySelectorAll("#tlsBtns button")];
+  const TLS = [
+    "POST /login HTTP/1.1\nHost: shop.example.com\n\nemail=priya@example.com&password=Mango2026!\n\n✗ Anyone on the Wi-Fi can read the password.",
+    "17 03 03 01 a4 9c 2e f1 08 b7 55 d3 6a 0f e2 91\n4b 73 c8 1d 96 e0 3a 5f 22 bb 07 c4 8e 61 f9 12\n…\n\n✓ They can see you talked to shop.example.com, but not what you sent.",
+  ];
+  function tls(i) { tb.forEach((b, k) => b.setAttribute("aria-pressed", String(k === i))); tlsOut.textContent = TLS[i]; }
+  tb.forEach((b, k) => b.onclick = () => tls(k)); tls(0);
+  addReset(tlsOut, () => tls(0));
+
+  // ---------- 5 · Sign-in, step by step ----------
+  const CK = [
+    ["b", "Browser → server: <code>POST /login</code> with email and password."],
+    ["s", "Server: the password is right. It makes a random session ID, <code>a91f…7c</code>, and notes \"a91f…7c = Priya\"."],
+    ["s", "Server → browser: <code>200 OK</code> and <code>Set-Cookie: session=a91f…7c</code>. The browser saves the cookie."],
+    ["b", "Browser → server: <code>GET /basket</code>, and the browser adds <code>Cookie: session=a91f…7c</code> by itself."],
+    ["s", "Server: \"a91f…7c is Priya\". It sends Priya's basket. No password needed."],
+    ["x", "So whoever has <code>a91f…7c</code> is Priya to the server, until it expires. Stealing a session ID is as good as stealing the sign-in."],
+  ];
+  const ckF = document.getElementById("ckFlow"), ckN = document.getElementById("ckNext"), ckB = document.getElementById("ckBack"), ckC = document.getElementById("ckCount");
+  let ck = 1;
+  function ckDraw() {
+    ckF.innerHTML = CK.slice(0, ck).map(([c, t]) => `<div class="fl ${c}">${t}</div>`).join("");
+    ckN.hidden = ck >= CK.length; ckB.hidden = ck <= 1; ckC.textContent = `Step ${ck} of ${CK.length}`;
+  }
+  ckN.onclick = () => { ck++; ckDraw(); }; ckB.onclick = () => { ck--; ckDraw(); }; ckDraw();
+  addReset(ckF, () => { ck = 1; ckDraw(); });
+
+  // ---------- 6 · API and tokens ----------
+  const who = document.getElementById("apiWho"), oid = document.getElementById("apiId"), chk = document.getElementById("apiChk");
+  const aq = document.getElementById("apiReq"), ar = document.getElementById("apiRes"), as = document.getElementById("apiSum");
+  const TOK = { asha: "tok_asha_51c…", ravi: "tok_ravi_9e2…" }, OWN = { 1041: "asha", 1042: "ravi" };
+  const ORDER = { 1041: '{"order": 1041, "owner": "Asha", "address": "12 Lake Road", "total": 1299}', 1042: '{"order": 1042, "owner": "Ravi", "address": "4 Hill Street", "total": 450}' };
+  const apiReq = () => `GET /api/orders/${oid.value} HTTP/1.1\nHost: shop.example.com\n${who.value === "none" ? "" : `Authorization: Bearer ${TOK[who.value]}`}`;
+  function apiCall() {
+    aq.textContent = apiReq();
+    if (who.value === "none") { ar.textContent = "HTTP/1.1 401 Unauthorized\n\n{\"error\": \"No token\"}"; as.textContent = "No token: the server doesn't know who is asking."; return; }
+    const mine = OWN[oid.value] === who.value;
+    if (!mine && chk.checked) { ar.textContent = "HTTP/1.1 403 Forbidden\n\n{\"error\": \"Not your order\"}"; as.textContent = "✓ The server knows who is asking, checked the owner, and said no."; return; }
+    ar.textContent = "HTTP/1.1 200 OK\n\n" + ORDER[oid.value];
+    as.textContent = mine ? "Your own order: fine." : "✗ Another customer's address leaked. A valid token, but no owner check.";
+  }
+  [who, oid, chk].forEach(x => x.onchange = () => { aq.textContent = apiReq(); ar.textContent = "(press Call)"; as.textContent = ""; });
+  document.getElementById("apiSend").onclick = apiCall; aq.textContent = apiReq();
+  addReset(aq, () => { who.value = "asha"; oid.value = "1041"; chk.checked = true; aq.textContent = apiReq(); ar.textContent = "(press Call)"; as.textContent = ""; });
+});
+</script>
+</body>
+</html>

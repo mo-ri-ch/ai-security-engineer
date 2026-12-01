@@ -1,0 +1,424 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Python for security automation</title>
+<meta name="description" content="Lesson 3 of AI Security Engineer: enough Python to read logs, count suspicious activity, call an API and write a small security check of your own.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=JetBrains+Mono:wght@400;600&family=Kalam:wght@400&family=Patrick+Hand&display=swap" rel="stylesheet">
+<script>try{if(localStorage.getItem("notebook-theme")==="dark")document.documentElement.setAttribute("data-theme","dark")}catch(e){}</script>
+<link rel="stylesheet" href="https://mo-ri-ch.github.io/study-notebook-design/v1/style.css">
+<link rel="stylesheet" href="../assets/sec.css">
+</head>
+<body data-pen="orange">
+<div class="wrap">
+  <header class="topbar">
+    <a class="home" href="../">← AI Security Engineer</a>
+    <span class="where">Lesson 3 of 38</span>
+  </header>
+
+  <main data-paged>
+    <div class="paged-head">
+      <h1>Python for security automation</h1>
+      <div class="progress" aria-label="Lesson parts"></div>
+    </div>
+
+    <!-- 1 -->
+    <section class="part" data-title="Why automate?">
+      <h2>Why automate?</h2>
+      <p class="say">Checking three servers by hand is fine. Checking 3,000 every night is not. Security engineers write small programs that do the checking for them.</p>
+      <p class="say">The language most of them use is <mark>Python</mark>. A Python program is a plain text file of instructions, called a <mark>script</mark>. The computer runs it from top to bottom, one line at a time.</p>
+      <p class="say"><code>print</code> shows something on the screen. Text goes inside quotes. A line starting with <code>#</code> is a note for people; Python skips it.
+        <button class="doubt" data-peek-from="dInstall" aria-label="A doubt">🤔</button></p>
+<pre><code># hello.py: my first script
+print("Hello, security team")
+print(2 + 3)</code></pre>
+      <div class="run-area">
+        <button class="run-code" type="button" aria-expanded="false">▶ Run</button>
+        <div class="terminal" hidden><div class="term-bar">Terminal</div><pre class="term-out"><span class="prompt">$ python hello.py</span>
+Hello, security team
+5</pre></div>
+      </div>
+      <p class="hook">Next: how a script remembers things.</p>
+      <div hidden id="dInstall"><b>How do I run this myself?</b><br>Install Python from python.org, save the lines in a file called hello.py, then type <code>python hello.py</code> in a terminal. Or use a free online notebook such as Google Colab.</div>
+    </section>
+
+    <!-- 2 -->
+    <section class="part" data-title="Values and variables">
+      <h2>Values and variables</h2>
+      <p class="say">A script works with values: text in quotes, like <code>"web-01"</code>, and numbers, like <code>443</code>. Text values are called <mark>strings</mark>.</p>
+      <p class="say">To keep a value, give it a name with <code>=</code>. Think of a labelled box: <code>port = 443</code> puts 443 in a box named port. A named box is a <mark>variable</mark>.</p>
+      <p class="say">Square brackets hold several values in order: <code>[22, 80, 443]</code>. That is a <mark>list</mark>. <code>len</code> counts its items.</p>
+      <div class="activity">
+        <div class="do">Try it: run the script one line at a time and watch the boxes fill.</div>
+        <div id="st1">
+<pre class="sc"><code>host = "web-01"
+port = 443
+open_ports = [22, 80, 443]
+print(host, port)
+print(len(open_ports))</code></pre>
+        </div>
+      </div>
+      <p class="hook">Now the two ideas that make scripts useful: repeating and deciding.</p>
+    </section>
+
+    <!-- 3 -->
+    <section class="part" data-title="Repeat and decide">
+      <h2>Repeat and decide</h2>
+      <p class="say"><code>for line in lines:</code> runs the indented lines below it once for each item in the list, with <code>line</code> holding the current item. This is a <mark>loop</mark>.</p>
+      <p class="say"><code>if</code> runs its indented lines only when something is true. <code>"FAILED" in line</code> is true when the text FAILED appears in line.</p>
+      <p class="say"><code>failed = failed + 1</code> means: take what is in failed, add 1, put it back.
+        <button class="doubt" data-peek-from="dIndent" aria-label="A doubt">🤔</button></p>
+      <div class="activity">
+        <div class="do">Try it: count the failed logins, one line at a time.</div>
+        <div id="st2">
+<pre class="sc"><code>lines = ["login ok", "login FAILED", "login FAILED", "login ok"]
+failed = 0
+for line in lines:
+    if "FAILED" in line:
+        failed = failed + 1
+print("Failed logins:", failed)</code></pre>
+        </div>
+      </div>
+      <p class="hook">Time to practise.</p>
+      <div hidden id="dIndent"><b>Why are some lines pushed to the right?</b><br>That push, called indentation (usually 4 spaces), is how Python knows which lines belong inside the loop or the if. Get it wrong and the script does something else, or stops with an error.</div>
+    </section>
+
+    <!-- 4 · practice -->
+    <section class="part" data-nonum data-title="✏️ Practice 3.1">
+      <h2>✏️ Practice 3.1</h2>
+      <p class="say">Remember:<br><code>name = value</code> stores a value · <code>[a, b, c]</code> a list · <code>len(list)</code> counts it<br><code>for item in list:</code> repeats the indented lines · <code>if …:</code> runs them only when true</p>
+      <div class="activity">
+        <div class="do">What does each script print? Work it out, then type it.</div>
+        <div class="prob" data-ans="8">
+          <div class="pq"><code>x = 5</code><br><code>x = x + 3</code><br><code>print(x)</code></div>
+          <div class="prow"><input inputmode="decimal" aria-label="Output"><button class="check">Check</button><button class="show">Show working</button></div>
+          <div class="hint" hidden>Take 5, add 3, put it back in x.</div>
+          <div class="work" hidden>x starts as 5. Then x = 5 + 3 = 8. It prints 8.</div>
+        </div>
+        <div class="prob" data-ans="4">
+          <div class="pq"><code>ports = [22, 80, 443, 3389]</code><br><code>print(len(ports))</code></div>
+          <div class="prow"><input inputmode="decimal" aria-label="Output"><button class="check">Check</button><button class="show">Show working</button></div>
+          <div class="hint" hidden>len counts the items, not the numbers' values.</div>
+          <div class="work" hidden>Four items: 22, 80, 443, 3389. It prints 4.</div>
+        </div>
+        <div class="prob" data-ans="3">
+          <div class="pq"><code>count = 0</code><br><code>for n in [3, 8, 1, 9]:</code><br><code>&nbsp;&nbsp;&nbsp;&nbsp;if n &gt; 2:</code><br><code>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;count = count + 1</code><br><code>print(count)</code></div>
+          <div class="prow"><input inputmode="decimal" aria-label="Output"><button class="check">Check</button><button class="show">Show working</button></div>
+          <div class="hint" hidden>Go through 3, 8, 1, 9. Add 1 each time the number is bigger than 2.</div>
+          <div class="work" hidden>3 &gt; 2 yes (1) · 8 yes (2) · 1 no · 9 yes (3). It prints 3.</div>
+        </div>
+      </div>
+      <p class="hook">Real scripts read real files. Next: a log file.</p>
+    </section>
+
+    <!-- 5 -->
+    <section class="part" data-title="Reading a log file">
+      <h2>Reading a log file</h2>
+      <p class="say"><code>line.split()</code> cuts a line of text at every space and gives back a list of the pieces. Python numbers list positions from 0, so <code>parts[1]</code> is the <b>second</b> piece.</p>
+      <p class="say">To compare, use two equals signs: <code>parts[4] == "401"</code> asks "is this 401?". One <code>=</code> stores; two <code>==</code> compares. <code>and</code> needs both sides to be true.</p>
+      <div class="activity">
+        <div class="do">Try it: <code>parts = line.split()</code>. Pick a position to see that piece.</div>
+        <pre class="http" id="spLine">09:14:05 203.0.113.9 POST /login 401</pre>
+        <div class="row" style="margin:8px 0"><span>parts[</span><input id="spI" inputmode="decimal" value="1" style="width:4em" aria-label="Position"><span>]</span><button class="primary" id="spGo">Show</button></div>
+        <div class="outcome" id="spOut"></div>
+      </div>
+      <p class="say">Put together, this script counts failed logins in a whole file:</p>
+<pre><code>failed = 0
+with open("auth.log") as f:
+    for line in f:
+        parts = line.split()
+        if parts[3] == "/login" and parts[4] == "401":
+            failed = failed + 1
+print("Failed logins:", failed)</code></pre>
+      <div class="run-area">
+        <button class="run-code" type="button" aria-expanded="false">▶ Run</button>
+        <div class="terminal" hidden><div class="term-bar">Terminal</div><pre class="term-out"><span class="prompt">$ python count_failed.py</span>
+Failed logins: 4</pre></div>
+      </div>
+      <p class="hook">Counting all failures is a start. Counting them per address finds the attacker.</p>
+    </section>
+
+    <!-- 6 -->
+    <section class="part" data-title="Counting with a dictionary">
+      <h2>Counting with a dictionary</h2>
+      <p class="say">A list keeps items in order. Sometimes we want pairs instead: each IP address paired with its count. Curly brackets hold pairs, like <code>{"203.0.113.9": 3}</code>. This is a <mark>dictionary</mark>; the left side of each pair is the <mark>key</mark>.</p>
+      <p class="say"><code>counts.get(ip, 0)</code> gives the count stored for ip, or 0 if ip isn't there yet. <code>&gt;=</code> means "is at least".</p>
+      <div class="activity">
+        <div class="do">Try it: count each address, then flag any with 3 or more.</div>
+        <div id="st3">
+<pre class="sc"><code>ips = ["203.0.113.9", "192.0.2.44", "203.0.113.9", "203.0.113.9"]
+counts = {}
+for ip in ips:
+    counts[ip] = counts.get(ip, 0) + 1
+print(counts)
+for ip in counts:
+    if counts[ip] >= 3:
+        print("Suspicious:", ip)</code></pre>
+        </div>
+      </div>
+      <p class="hook">Time to practise.</p>
+    </section>
+
+    <!-- 7 · practice -->
+    <section class="part" data-nonum data-title="✏️ Practice 3.2">
+      <h2>✏️ Practice 3.2</h2>
+      <p class="say">Remember:<br><code>line.split()</code> cuts at spaces · positions start at 0<br><code>==</code> compares · <code>and</code> needs both true<br><code>counts.get(key, 0) + 1</code> adds one to a count, starting from 0</p>
+      <div class="activity">
+        <div class="do">Work these out.</div>
+        <div class="prob" data-ans="GET">
+          <div class="pq"><code>parts = "10:02:11 10.0.0.5 GET /admin 403".split()</code><br>What is <code>parts[2]</code>?</div>
+          <div class="prow"><div class="opts"><button data-v="10.0.0.5">10.0.0.5</button><button data-v="GET">GET</button><button data-v="/admin">/admin</button></div><button class="check">Check</button><button class="show">Show working</button></div>
+          <div class="hint" hidden>Count from 0: position 0 is the time.</div>
+          <div class="work" hidden>0 → 10:02:11 · 1 → 10.0.0.5 · 2 → GET.</div>
+        </div>
+        <div class="prob" data-ans="2">
+          <div class="pq"><code>c = {}</code><br><code>for w in ["a", "b", "a"]:</code><br><code>&nbsp;&nbsp;&nbsp;&nbsp;c[w] = c.get(w, 0) + 1</code><br>What is <code>c["a"]</code>?</div>
+          <div class="prow"><input inputmode="decimal" aria-label="Value"><button class="check">Check</button><button class="show">Show working</button></div>
+          <div class="hint" hidden>"a" appears twice in the list.</div>
+          <div class="work" hidden>First "a": 0 + 1 = 1. "b": 1. Second "a": 1 + 1 = 2.</div>
+        </div>
+        <div class="prob" data-ans="no">
+          <div class="pq">A script checks <code>if parts[4] == "401" and parts[3] == "/login":</code>. The line is <code>… GET /admin 401</code>. Does it count?</div>
+          <div class="prow"><div class="opts"><button data-v="yes">Yes</button><button data-v="no">No</button></div><button class="check">Check</button><button class="show">Show working</button></div>
+          <div class="hint" hidden><code>and</code> needs both parts to be true.</div>
+          <div class="work" hidden>parts[4] is 401: true. parts[3] is /admin, not /login: false. True and false is false, so it doesn't count.</div>
+        </div>
+      </div>
+      <p class="hook">Logs are one source. Most security tools offer an API.</p>
+    </section>
+
+    <!-- 8 -->
+    <section class="part" data-title="Calling an API">
+      <h2>Calling an API</h2>
+      <p class="say"><code>import</code> loads extra tools. The <code>requests</code> library sends HTTP requests; <code>os.environ</code> reads settings from the computer, so the API key never sits in the script.</p>
+      <p class="say">Always check the status code before using the reply. <code>elif</code> means "else, if this instead"; <code>else</code> catches everything left.</p>
+<pre><code>import os
+import requests
+
+key = os.environ["SCANNER_API_KEY"]
+r = requests.get("https://scanner.example.com/api/findings",
+                 headers={"Authorization": "Bearer " + key})
+if r.status_code == 200:
+    findings = r.json()
+    print("Findings:", len(findings))
+elif r.status_code == 429:
+    print("Too many requests. Wait, then try again.")
+else:
+    print("Error:", r.status_code)</code></pre>
+      <div class="activity">
+        <div class="do">Try it: pick what the API answers. Which lines run? (The scanner is made up for this page.)</div>
+        <div class="row" id="apiCodes"><button data-c="200" aria-pressed="true">200</button><button data-c="429">429</button><button data-c="401">401</button></div>
+        <pre class="term-out" id="apiTerm" style="margin-top:10px"></pre>
+      </div>
+      <p class="hook">Now everything together: a check you could run at work tomorrow.</p>
+    </section>
+
+    <!-- 9 -->
+    <section class="part" data-title="A real check">
+      <h2>A real check: admins without MFA</h2>
+      <p class="say">Identity systems like Entra can export users as a list of dictionaries, one per user. <code>True</code> and <code>False</code> are Python's yes and no; <code>not</code> flips one into the other.</p>
+      <p class="say">An admin account without MFA is a top target. This script finds them:</p>
+<pre><code>for user in users:
+    if user["admin"] and not user["mfa"]:
+        print("Admin without MFA:", user["name"])</code></pre>
+      <div class="activity">
+        <div class="do">Try it: change the users. The script's output updates.</div>
+        <div class="tablewrap"><table class="results" id="mfaTable"></table></div>
+        <pre class="term-out" id="mfaOut" style="margin-top:10px"></pre>
+      </div>
+      <p class="hook">Ready? A short test on everything in this lesson.</p>
+    </section>
+
+    <!-- 10 -->
+    <section class="part" data-title="Lesson test">
+      <h2>Lesson 3 test</h2>
+      <p class="say">Think first, then pick. A wrong answer shows which page to read again.</p>
+      <div class="test" data-test="3">
+        <div class="quiz" data-page="lesson3.html#3" data-topic="Repeat and decide" data-right="Right. Two of the three items contain FAILED.">
+          <div class="q"><small>1. Predict</small>The loop from "Repeat and decide" runs on <code>["FAILED", "ok", "FAILED"]</code>. What does it print?</div>
+          <div class="options">
+            <button data-why="Only items containing FAILED are counted.">Failed logins: 3</button>
+            <button data-right>Failed logins: 2</button>
+            <button data-why="failed goes up by 1 for each FAILED item.">Failed logins: 0</button>
+          </div>
+          <div class="feedback"></div>
+        </div>
+        <div class="quiz" data-page="lesson3.html#5" data-topic="Reading a log file" data-right="Right. Positions start at 0, so [1] is the second piece.">
+          <div class="q"><small>2. Predict</small><code>"08:00 10.1.1.1 GET /".split()[1]</code> is…</div>
+          <div class="options">
+            <button data-why="That's position 0. Python counts from 0.">08:00</button>
+            <button data-right>10.1.1.1</button>
+            <button data-why="That's position 2.">GET</button>
+          </div>
+          <div class="feedback"></div>
+        </div>
+        <div class="quiz" data-page="lesson3.html#5" data-topic="Reading a log file" data-right="Right. == compares; = stores.">
+          <div class="q"><small>3. Spot the mistake</small>Which line checks whether the status is 401?</div>
+          <div class="options">
+            <button data-why="One = stores a value; it doesn't compare.">if parts[4] = "401":</button>
+            <button data-right>if parts[4] == "401":</button>
+          </div>
+          <div class="feedback"></div>
+        </div>
+        <div class="quiz" data-page="lesson3.html#6" data-topic="Counting with a dictionary" data-right="Right. Each address is a key; its count is the value.">
+          <div class="q"><small>4. Apply</small>You want the number of failed logins for each IP address. What fits best?</div>
+          <div class="options">
+            <button data-right>A dictionary: IP → count</button>
+            <button data-why="A single number can't keep a separate count per address.">One number</button>
+            <button data-why="A list keeps items in order, but pairing each IP with its count is what a dictionary is for.">A list of the IPs</button>
+          </div>
+          <div class="feedback"></div>
+        </div>
+        <div class="quiz" data-page="lesson3.html#8" data-topic="Calling an API" data-right="Right. The key stays out of the script, so sharing the script doesn't share the key.">
+          <div class="q"><small>5. Explain</small>Why read the API key with <code>os.environ</code>?</div>
+          <div class="options">
+            <button data-right>So the key isn't written in the script, where anyone reading it would see it</button>
+            <button data-why="Speed has nothing to do with it.">It makes the request faster</button>
+            <button data-why="It doesn't encrypt anything; it just keeps the key out of the file.">It encrypts the key</button>
+          </div>
+          <div class="feedback"></div>
+        </div>
+        <div class="quiz" data-page="lesson3.html#9" data-topic="A real check" data-right="Right. An admin (True) with mfa False: not False is True, so both sides are true.">
+          <div class="q"><small>6. Predict</small><code>{"name": "dev", "admin": True, "mfa": False}</code>: is dev printed?</div>
+          <div class="options">
+            <button data-right>Yes</button>
+            <button data-why="not False is True, so both sides of and are true.">No</button>
+          </div>
+          <div class="feedback"></div>
+        </div>
+      </div>
+      <p class="hook">One last page: what's next.</p>
+    </section>
+
+    <!-- 11 -->
+    <section class="part" data-title="What's next?">
+      <h2>What's next?</h2>
+      <div class="open-question">
+        <div>This leaves a question</div>
+        <div class="big">Modern apps run in containers. What are they, and how are they deployed?</div>
+        <div><a href="lesson4.html">Lesson 4 answers it.</a></div>
+      </div>
+      <p><button class="done-toggle" data-done="3">Mark lesson as done</button></p>
+    </section>
+  </main>
+</div>
+
+<nav class="pagebar" aria-label="Move between parts">
+  <div class="inner">
+    <button data-page-back>← Previous</button>
+    <span data-page-label></span>
+    <button class="primary" data-page-next>Next →</button>
+  </div>
+</nav>
+
+<script src="../assets/course.js"></script>
+<script>
+// This course's own Python words (tap a dotted word in the code). Every example was run in Python.
+window.PYWORDS_EXTRA = {
+  split: { what: "Cuts text at every space and gives back a list of the pieces.", ex: 'print("10.0.0.5 GET /admin".split())', out: "['10.0.0.5', 'GET', '/admin']" },
+  open: { what: "Opens a file so the script can read it.", ex: 'with open("auth.log") as f:\n    print(f.readline())', out: "(the first line of auth.log)" },
+  with: { what: "Opens something and closes it again by itself when the indented lines finish.", ex: 'with open("auth.log") as f:\n    print(len(f.readlines()))', out: "7   (the number of lines)" },
+  get: { what: "Reads a dictionary value, or gives the second value if the key isn't there.", ex: 'counts = {"a": 2}\nprint(counts.get("a", 0), counts.get("b", 0))', out: "2 0" },
+  elif: { what: "Short for else-if: checked only when the if above was false.", ex: 'code = 429\nif code == 200:\n    print("ok")\nelif code == 429:\n    print("slow down")\nelse:\n    print("error")', out: "slow down" },
+  else: { what: "Runs when none of the if or elif checks above were true.", ex: 'code = 500\nif code == 200:\n    print("ok")\nelse:\n    print("error")', out: "error" },
+  not: { what: "Flips True to False and False to True.", ex: "mfa = False\nprint(not mfa)", out: "True" },
+  and: { what: "True only when both sides are true.", ex: "print(True and False, True and True)", out: "False True" },
+  environ: { what: "The computer's settings, by name. A safe place for API keys.", ex: 'import os\nprint(os.environ["HOME"])', out: "/home/you   (your own folder)" },
+  requests: { what: "A popular library for sending HTTP requests from Python.", ex: 'import requests\nr = requests.get("https://example.com")\nprint(r.status_code)', out: "200" },
+};
+</script>
+<script src="https://mo-ri-ch.github.io/study-notebook-design/v1/common.js"></script>
+<script src="https://mo-ri-ch.github.io/study-notebook-design/v1/pen.js"></script>
+<script src="https://mo-ri-ch.github.io/study-notebook-design/v1/guide.js"></script>
+<script src="../assets/sec.js"></script>
+<script>
+// Steppers run before codewalk adds its tap-for-help words (codewalk works on the lines they make).
+const IPS = '["203.0.113.9", "192.0.2.44", …]';
+secStepper(document.getElementById("st1"), [
+  { line: 1, vars: { host: '"web-01"' }, out: "", say: "Stores the text web-01 in a box named host." },
+  { line: 2, vars: { host: '"web-01"', port: "443" }, out: "", say: "Stores the number 443 in port. Numbers need no quotes." },
+  { line: 3, vars: { host: '"web-01"', port: "443", open_ports: "[22, 80, 443]" }, out: "", say: "Stores a list of three numbers in open_ports." },
+  { line: 4, vars: { host: '"web-01"', port: "443", open_ports: "[22, 80, 443]" }, out: "web-01 443", say: "Prints what is in host and port, with a space between." },
+  { line: 5, vars: { host: '"web-01"', port: "443", open_ports: "[22, 80, 443]" }, out: "web-01 443\n3", say: "len counts the list: 3 items." },
+]);
+const L = '["login ok", "login FAILED", …]';
+const s2 = (line, l, f, say, out = "") => ({ line, vars: Object.assign({ lines: L, failed: String(f) }, l ? { line: `"${l}"` } : {}), out, say });
+secStepper(document.getElementById("st2"), [
+  { line: 1, vars: { lines: L }, out: "", say: "A list of four log lines." },
+  { line: 2, vars: { lines: L, failed: "0" }, out: "", say: "The count starts at 0." },
+  s2(3, "login ok", 0, "First round: line holds the first item."),
+  s2(4, "login ok", 0, "No FAILED in it, so the indented line is skipped."),
+  s2(3, "login FAILED", 0, "Second round: line holds the second item."),
+  s2(4, "login FAILED", 0, "FAILED is in it: true."),
+  s2(5, "login FAILED", 1, "0 + 1 = 1."),
+  s2(3, "login FAILED", 1, "Third round."),
+  s2(4, "login FAILED", 1, "FAILED again: true."),
+  s2(5, "login FAILED", 2, "1 + 1 = 2."),
+  s2(3, "login ok", 2, "Fourth and last round."),
+  s2(4, "login ok", 2, "No FAILED: skipped."),
+  s2(6, "login ok", 2, "The loop is over, so Python moves on and prints the count.", "Failed logins: 2"),
+]);
+const c1 = '{"203.0.113.9": 1}', c2 = '{"203.0.113.9": 1, "192.0.2.44": 1}', c3 = '{"203.0.113.9": 2, "192.0.2.44": 1}', c4 = '{"203.0.113.9": 3, "192.0.2.44": 1}';
+const P = "{'203.0.113.9': 3, '192.0.2.44': 1}";
+const s3 = (line, ip, counts, say, out = "") => ({ line, vars: Object.assign({ ips: IPS, counts }, ip ? { ip: `"${ip}"` } : {}), out, say });
+secStepper(document.getElementById("st3"), [
+  { line: 1, vars: { ips: IPS }, out: "", say: "Four addresses from the log. One appears three times." },
+  { line: 2, vars: { ips: IPS, counts: "{}" }, out: "", say: "An empty dictionary." },
+  s3(3, "203.0.113.9", "{}", "First address."),
+  s3(4, "203.0.113.9", c1, "Not there yet, so get gives 0. 0 + 1 = 1."),
+  s3(3, "192.0.2.44", c1, "Second address."),
+  s3(4, "192.0.2.44", c2, "New key: 0 + 1 = 1."),
+  s3(3, "203.0.113.9", c2, "Third: seen before."),
+  s3(4, "203.0.113.9", c3, "get gives 1. 1 + 1 = 2."),
+  s3(3, "203.0.113.9", c3, "Fourth."),
+  s3(4, "203.0.113.9", c4, "get gives 2. 2 + 1 = 3."),
+  s3(5, "203.0.113.9", c4, "Prints the whole dictionary.", P),
+  s3(6, "203.0.113.9", c4, "Now loop over the keys of counts.", P),
+  s3(7, "203.0.113.9", c4, "3 >= 3: true.", P),
+  s3(8, "203.0.113.9", c4, "Flag it.", P + "\nSuspicious: 203.0.113.9"),
+  s3(6, "192.0.2.44", c4, "Next key.", P + "\nSuspicious: 203.0.113.9"),
+  s3(7, "192.0.2.44", c4, "1 >= 3: false. Nothing printed. The script ends.", P + "\nSuspicious: 203.0.113.9"),
+]);
+
+document.addEventListener("DOMContentLoaded", () => {
+  // ---------- 5 · split explorer ----------
+  const parts = document.getElementById("spLine").textContent.split(" ");
+  const spI = document.getElementById("spI"), spOut = document.getElementById("spOut");
+  function sp() {
+    const i = parseInt(spI.value, 10);
+    spOut.textContent = isNaN(i) ? "Type a whole number." : i >= 0 && i < parts.length
+      ? `parts[${i}] is "${parts[i]}"` + (i === 1 ? " (the IP address)" : i === 4 ? " (the status code)" : "")
+      : `IndexError: there are only ${parts.length} pieces, at positions 0 to ${parts.length - 1}.`;
+  }
+  document.getElementById("spGo").onclick = sp; spI.addEventListener("keydown", e => { if (e.key === "Enter") sp(); }); sp();
+  addReset(spI, () => { spI.value = "1"; sp(); });
+
+  // ---------- 8 · API status codes ----------
+  const term = document.getElementById("apiTerm"), cb = [...document.querySelectorAll("#apiCodes button")];
+  const OUT = { 200: "Findings: 12", 429: "Too many requests. Wait, then try again.", 401: "Error: 401" };
+  const WHY = { 200: "status_code == 200 is true: the if block runs.", 429: "Not 200, so Python tries the elif: 429 matches.", 401: "Neither 200 nor 429, so else runs." };
+  function code(c) { cb.forEach(b => b.setAttribute("aria-pressed", String(b.dataset.c === c))); term.textContent = `$ python findings.py\n${OUT[c]}\n\n# ${WHY[c]}`; }
+  cb.forEach(b => b.onclick = () => code(b.dataset.c)); code("200");
+  addReset(term, () => code("200"));
+
+  // ---------- 9 · Admins without MFA ----------
+  const START = [["asha", true, true], ["ravi", true, false], ["meera", false, false], ["dev", false, true], ["sara", true, true]];
+  let users = START.map(u => u.slice());
+  const tbl = document.getElementById("mfaTable"), mo = document.getElementById("mfaOut");
+  function draw() {
+    tbl.innerHTML = "<tr><th>name</th><th>admin</th><th>mfa</th></tr>" + users.map((u, i) =>
+      `<tr><td class="mono">${u[0]}</td><td><label><input type="checkbox" data-i="${i}" data-k="1" ${u[1] ? "checked" : ""}> ${u[1] ? "True" : "False"}</label></td><td><label><input type="checkbox" data-i="${i}" data-k="2" ${u[2] ? "checked" : ""}> ${u[2] ? "True" : "False"}</label></td></tr>`).join("");
+    tbl.querySelectorAll("input").forEach(c => c.onchange = () => { users[+c.dataset.i][+c.dataset.k] = c.checked; draw(); });
+    const hits = users.filter(u => u[1] && !u[2]);
+    mo.textContent = "$ python admins_without_mfa.py\n" + (hits.length ? hits.map(u => `Admin without MFA: ${u[0]}`).join("\n") : "(nothing printed: every admin has MFA)");
+  }
+  draw();
+  addReset(tbl, () => { users = START.map(u => u.slice()); draw(); });
+});
+</script>
+<script src="https://mo-ri-ch.github.io/study-notebook-design/v1/codewalk.js"></script>
+</body>
+</html>

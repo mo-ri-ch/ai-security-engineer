@@ -119,3 +119,27 @@ table.results .no { color: var(--redpen); font-weight: 700; }
   .layer .verdict { min-width: 0; }
   .riskgrid { font-size: 0.7rem; }
 }
+
+/* ---------- Line-by-line stepper ---------- */
+pre.sc .sl { display: inline-block; width: 100%; border-radius: 3px; }
+pre.sc .sl.now { background: color-mix(in srgb, var(--hl-yellow) 35%, transparent); outline: 1px solid var(--hl-yellow); }
+.stepper .row { gap: 8px; }
+.stepper .scount { font-family: var(--head); color: var(--pencil); margin-left: 6px; }
+.stepper .ssay { font-size: 1rem; margin: 8px 0; min-height: 1.4em; }
+.stepper .svars table { border-collapse: collapse; font-family: var(--mono); font-size: 0.82rem; width: 100%; }
+.stepper .svars td { border-bottom: 1px solid var(--rule); padding: 3px 6px; vertical-align: top; word-break: break-word; }
+.stepper .svars td:first-child { color: var(--pencil); width: 30%; }
+.stepper .svars tr.hot td { background: var(--note-yellow); color: var(--ink); }
+.stepper .sempty { color: var(--pencil); font-size: 0.9rem; margin: 0; }
+.stepper .sout-label { font-size: 0.8rem; color: var(--pencil); margin-top: 8px; }
+.stepper pre.sout { min-height: 2.2em; margin: 4px 0 0; white-space: pre-wrap; }
+
+/* ---------- HTTP messages and logs ---------- */
+pre.http, pre.log { font-size: 0.8rem; line-height: 1.5; white-space: pre-wrap; word-break: break-word; }
+.walk-steps .count { font-family: var(--head); color: var(--pencil); margin-left: 6px; }
+.flow { display: grid; gap: 6px; }
+.flow .fl { padding: 7px 10px; border-radius: var(--radius); border: 1px solid var(--rule); background: var(--card); font-size: 0.95rem; }
+.flow .fl.b { border-left: 4px solid var(--pen); }
+.flow .fl.s { border-left: 4px solid var(--good); margin-left: 24px; }
+.flow .fl.x { border-left: 4px solid var(--redpen); background: var(--note-pink); }
+.flow .fl code { font-size: 0.8rem; }

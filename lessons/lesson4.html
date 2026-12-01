@@ -1,0 +1,421 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Containers, Kubernetes and Git</title>
+<meta name="description" content="Lesson 4 of AI Security Engineer: containers and images, registries, Kubernetes, YAML, Git history and CI/CD pipelines, in plain words, before we secure them.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=JetBrains+Mono:wght@400;600&family=Kalam:wght@400&family=Patrick+Hand&display=swap" rel="stylesheet">
+<script>try{if(localStorage.getItem("notebook-theme")==="dark")document.documentElement.setAttribute("data-theme","dark")}catch(e){}</script>
+<link rel="stylesheet" href="https://mo-ri-ch.github.io/study-notebook-design/v1/style.css">
+<link rel="stylesheet" href="../assets/sec.css">
+<style>
+  .stack { display: grid; gap: 4px; }
+  .stack .ly { padding: 6px 10px; border-radius: 4px; border: 1px solid var(--rule); background: var(--card); font-size: 0.92rem; }
+  .stack .ly.app { background: var(--note-green); color: var(--ink); }
+  .stack .ly.os { background: var(--note-orange); color: var(--ink); }
+  .stack .ly.host { background: var(--note-blue); color: var(--ink); }
+  .stack .row2 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 4px; }
+  .nodes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .node { border: 1.5px solid var(--ink); border-radius: var(--radius); padding: 8px; min-height: 110px; background: var(--card); }
+  .node.down { border-style: dashed; opacity: 0.5; }
+  .node h4 { font-family: var(--head); font-weight: 400; margin: 0 0 6px; font-size: 1.05rem; }
+  .pod { display: inline-block; margin: 3px; padding: 3px 8px; border-radius: 12px; background: var(--hl-blue); color: var(--on-hl); font-size: 0.8rem; }
+  .pod.new { background: var(--hl-green); }
+  .commits { display: grid; gap: 6px; }
+  .commit { display: grid; grid-template-columns: auto 1fr; gap: 10px; align-items: baseline; padding: 6px 10px; border: 1px solid var(--rule); border-radius: var(--radius); background: var(--card); font-size: 0.95rem; }
+  .commit code { font-size: 0.78rem; }
+  .commit .sha { font-family: var(--mono); color: var(--pencil); font-size: 0.8rem; }
+  .stages { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .stg { padding: 6px 12px; border-radius: 16px; border: 1.5px solid var(--ink); background: var(--card); font-size: 0.92rem; }
+  .stg.ok { background: var(--hl-green); color: var(--on-hl); }
+  .stg.bad { background: var(--hl-pink); color: var(--on-hl); }
+  .stg.off { opacity: 0.45; border-style: dashed; }
+  @media (max-width: 640px) { .nodes { grid-template-columns: 1fr; } .node { min-height: 0; } }
+</style>
+</head>
+<body data-pen="purple">
+<div class="wrap">
+  <header class="topbar">
+    <a class="home" href="../">← AI Security Engineer</a>
+    <span class="where">Lesson 4 of 38</span>
+  </header>
+
+  <main data-paged>
+    <div class="paged-head">
+      <h1>Containers, Kubernetes and Git</h1>
+      <div class="progress" aria-label="Lesson parts"></div>
+    </div>
+
+    <!-- 1 -->
+    <section class="part" data-title="What is a container?">
+      <h2>What is a container?</h2>
+      <p class="say">"It works on my machine" is an old problem: an app runs on the developer's laptop but breaks on the server, because the server has a different version of something.</p>
+      <p class="say">The fix: pack the app together with everything it needs (libraries, settings, a small operating system) into one sealed bundle. A running bundle like this is a <mark>container</mark>. Unlike a virtual machine, containers share the host's <span data-peek="The core of the operating system: the part that talks to the hardware and keeps programs apart.">kernel</span>, so they are small and start in seconds.</p>
+      <div class="activity">
+        <div class="do">Try it: run three apps both ways and compare. (Typical example sizes.)</div>
+        <div class="row" id="vmBtns" style="margin-bottom:10px"><button data-v="vm" aria-pressed="true">3 virtual machines</button><button data-v="ct">3 containers</button></div>
+        <div class="stack" id="stack"></div>
+        <div class="outcome" id="stackSum"></div>
+      </div>
+      <p class="hook">Sharing the kernel has a security cost, which comes in Lesson 16. First: where do containers come from?</p>
+    </section>
+
+    <!-- 2 -->
+    <section class="part" data-title="Images and Dockerfiles">
+      <h2>Images and Dockerfiles</h2>
+      <p class="say">A container starts from a read-only template called an <mark>image</mark>, like a program starts from its installer. One image can start many containers.</p>
+      <p class="say">An image is built from a short recipe file, the <mark>Dockerfile</mark>. Each line adds something: <code>FROM</code> picks a starting image, <code>COPY</code> adds your files, <code>USER</code> sets who the app runs as, <code>CMD</code> says what to start.
+        <button class="doubt" data-peek-from="dDocker" aria-label="A doubt">🤔</button></p>
+      <div class="activity">
+        <div class="do">Try it: pick a starting image and a user. Everything in the starting image ships with your app, bugs included. (Example numbers.)</div>
+        <div class="row" style="margin-bottom:8px">
+          <label>FROM <select id="dfBase"><option value="full">python:3.12 (full)</option><option value="slim">python:3.12-slim</option><option value="min">a minimal image</option></select></label>
+          <label>USER <select id="dfUser"><option value="root">(none: root)</option><option value="app">appuser</option></select></label>
+        </div>
+        <pre class="http" id="dfFile"></pre>
+        <div class="outcome" id="dfSum"></div>
+      </div>
+      <p class="hook">Built images are stored somewhere everyone can pull them from.</p>
+      <div hidden id="dDocker"><b>Docker, containers: same thing?</b><br>Docker is the most popular tool for building and running containers. Containers also run without Docker; the idea is the same.</div>
+    </section>
+
+    <!-- 3 -->
+    <section class="part" data-title="Registries and tags">
+      <h2>Registries and tags</h2>
+      <p class="say">Images live in a <mark>registry</mark>, an online store for images, such as Docker Hub or Azure Container Registry. Servers <b>pull</b> images from it by name.</p>
+      <p class="say">A name like <code>shop:latest</code> ends in a <mark>tag</mark>. A tag is a movable label: whoever can push to the registry can point it at a different image. Each image also has a <mark>digest</mark>, a long fingerprint like <code>sha256:9f2c…</code> that can never point anywhere else.</p>
+      <div class="activity">
+        <div class="do">Try it: step through a week in the registry.</div>
+        <div class="flow" id="regFlow"></div>
+        <div class="row" style="margin-top:10px"><button id="regBack">◀ Back</button><button class="primary" id="regNext">Next day ▶</button><span class="hook" id="regCount" style="margin:0"></span></div>
+      </div>
+      <p class="hook">Time to practise.</p>
+    </section>
+
+    <!-- 4 · practice -->
+    <section class="part" data-nonum data-title="✏️ Practice 4.1">
+      <h2>✏️ Practice 4.1</h2>
+      <p class="say">Remember:<br>image = template · container = a running copy · Dockerfile = the recipe<br>everything in the starting image ships with your app · no <code>USER</code> line = runs as root<br>tag = a movable label · digest = a fixed fingerprint</p>
+      <div class="activity">
+        <div class="do">Pick the best answer.</div>
+        <div class="prob" data-ans="12">
+          <div class="pq">One image is started 12 times. How many containers are running?</div>
+          <div class="prow"><input inputmode="decimal" aria-label="Containers"><button class="check">Check</button><button class="show">Show working</button></div>
+          <div class="hint" hidden>Each start makes one container from the same image.</div>
+          <div class="work" hidden>One image, 12 starts: 12 containers.</div>
+        </div>
+        <div class="prob" data-ans="d">
+          <div class="pq">You want production to run exactly the image you tested, even if someone pushes a new <code>shop:latest</code>. What do you deploy by?</div>
+          <div class="prow"><div class="opts"><button data-v="t">The tag :latest</button><button data-v="d">The digest sha256:…</button></div><button class="check">Check</button><button class="show">Show working</button></div>
+          <div class="hint" hidden>Which one can be moved?</div>
+          <div class="work" hidden>A tag can be moved to another image; a digest always means the same one.</div>
+        </div>
+        <div class="prob" data-ans="u">
+          <div class="pq">A Dockerfile has no <code>USER</code> line. An attacker breaks into the app. What rights do they get inside the container?</div>
+          <div class="prow"><div class="opts"><button data-v="u">root, the most powerful user</button><button data-v="n">none at all</button></div><button class="check">Check</button><button class="show">Show working</button></div>
+          <div class="hint" hidden>Who does the app run as without a USER line?</div>
+          <div class="work" hidden>Without USER, the app runs as root, so the attacker gets root inside the container. Least privilege says: add a normal user.</div>
+        </div>
+      </div>
+      <p class="hook">One server can run many containers. A company runs thousands. Who keeps them all running?</p>
+    </section>
+
+    <!-- 5 -->
+    <section class="part" data-title="Kubernetes">
+      <h2>Kubernetes</h2>
+      <p class="say"><mark>Kubernetes</mark> runs containers across a group of machines, called a <mark>cluster</mark>. Each machine is a <mark>node</mark>. Containers run inside small wrappers called <mark>pods</mark>.</p>
+      <p class="say">You don't start pods by hand. You tell Kubernetes what you want, such as "3 copies of the shop, always", and it keeps it true: if a node dies, it starts the lost pods elsewhere. Azure's managed Kubernetes is called <mark data-peek="Azure Kubernetes Service: Microsoft runs the control part of the cluster for you.">AKS</mark>.</p>
+      <div class="activity">
+        <div class="do">Try it: choose how many copies you want, then break a node.</div>
+        <div class="row" style="margin-bottom:10px">
+          <label>Copies wanted: <b id="repV">3</b> <input type="range" id="rep" min="1" max="6" value="3"></label>
+          <button id="kill">✗ Node 2 fails</button>
+        </div>
+        <div class="nodes" id="nodes"></div>
+        <div class="outcome" id="kSum"></div>
+      </div>
+      <p class="hook">How do you tell Kubernetes what you want? In a text file.</p>
+    </section>
+
+    <!-- 6 -->
+    <section class="part" data-title="YAML files">
+      <h2>Telling Kubernetes what you want: YAML</h2>
+      <p class="say">Kubernetes reads <mark>YAML</mark>: plain text with <code>name: value</code> lines, where indentation shows what belongs inside what. A small file describes the app, and security settings live in the same file.</p>
+<pre class="http">kind: Deployment
+spec:
+  replicas: 3
+  template:
+    spec:
+      containers:
+        - name: shop
+          image: shop:latest
+          securityContext:
+            runAsNonRoot: true
+            privileged: true</pre>
+      <div class="activity">
+        <div class="do">Try it: which settings are risky? Use what you learned about tags and root.</div>
+        <div class="sort">
+          <div class="sort-row" data-ans="f" data-why="Three copies is about availability, not a risk.">
+            <div class="item"><code>replicas: 3</code></div>
+            <div class="pick"><button data-v="f">Fine</button><button data-v="r">Risky</button></div></div>
+          <div class="sort-row" data-ans="r" data-why="latest is a movable tag: what runs can change without anyone deciding it.">
+            <div class="item"><code>image: shop:latest</code></div>
+            <div class="pick"><button data-v="f">Fine</button><button data-v="r">Risky</button></div></div>
+          <div class="sort-row" data-ans="f" data-why="Refuses to start the container as root. Least privilege.">
+            <div class="item"><code>runAsNonRoot: true</code></div>
+            <div class="pick"><button data-v="f">Fine</button><button data-v="r">Risky</button></div></div>
+          <div class="sort-row" data-ans="r" data-why="Privileged gives the container almost full control of the node it runs on.">
+            <div class="item"><code>privileged: true</code></div>
+            <div class="pick"><button data-v="f">Fine</button><button data-v="r">Risky</button></div></div>
+        </div>
+      </div>
+      <p class="hook">Time to practise.</p>
+    </section>
+
+    <!-- 7 · practice -->
+    <section class="part" data-nonum data-title="✏️ Practice 4.2">
+      <h2>✏️ Practice 4.2</h2>
+      <p class="say">Remember:<br>cluster = many machines · node = one machine · pod = the wrapper a container runs in<br>you describe what you want; Kubernetes keeps it true<br>YAML = <code>name: value</code> lines · <code>privileged: true</code> and <code>:latest</code> are red flags</p>
+      <div class="activity">
+        <div class="do">Work these out.</div>
+        <div class="prob" data-ans="4">
+          <div class="pq">You asked for 4 copies. A node holding 2 of them fails. A minute later, how many copies are running?</div>
+          <div class="prow"><input inputmode="decimal" aria-label="Copies"><button class="check">Check</button><button class="show">Show working</button></div>
+          <div class="hint" hidden>What does Kubernetes do when reality doesn't match what you asked for?</div>
+          <div class="work" hidden>2 survive, 2 are lost. Kubernetes starts 2 new ones on the other nodes: 4 again.</div>
+        </div>
+        <div class="prob" data-ans="p">
+          <div class="pq">One container in a cluster is broken into. Which setting would let the attacker take over the whole node?</div>
+          <div class="prow"><div class="opts"><button data-v="r">replicas: 5</button><button data-v="p">privileged: true</button><button data-v="n">runAsNonRoot: true</button></div><button class="check">Check</button><button class="show">Show working</button></div>
+          <div class="hint" hidden>Which one gives a container control of its machine?</div>
+          <div class="work" hidden>privileged: true. It removes most of the walls between the container and the node.</div>
+        </div>
+        <div class="prob" data-ans="12">
+          <div class="pq">A cluster has 3 nodes. Each runs 4 pods. How many pods in total?</div>
+          <div class="prow"><input inputmode="decimal" aria-label="Pods"><button class="check">Check</button><button class="show">Show working</button></div>
+          <div class="hint" hidden>Nodes × pods per node.</div>
+          <div class="work" hidden>3 × 4 = 12.</div>
+        </div>
+      </div>
+      <p class="hook">Where do the Dockerfile and the YAML file live? In Git.</p>
+    </section>
+
+    <!-- 8 -->
+    <section class="part" data-title="Git remembers everything">
+      <h2>Git remembers everything</h2>
+      <p class="say"><mark>Git</mark> tracks changes to files. Each saved change is a <mark>commit</mark>: a snapshot with a message and an ID. GitHub is a website that stores Git projects so teams can share them.</p>
+      <p class="say">Git keeps <b>every</b> commit. Deleting a file in a new commit doesn't remove it from the old ones. So a password committed once stays in the history, for anyone with a copy.
+        <button class="doubt" data-peek-from="dRotate" aria-label="A doubt">🤔</button></p>
+      <div class="activity">
+        <div class="do">Try it: a developer commits a password by mistake, then deletes it.</div>
+        <div class="commits" id="commits"></div>
+        <div class="row" style="margin-top:10px"><button id="gitNext" class="primary">Next commit ▶</button><button id="gitHist">🔍 Look through the history</button></div>
+        <pre class="http" id="gitOut" hidden></pre>
+      </div>
+      <p class="hook">Every push to Git can start an automatic chain of jobs.</p>
+      <div hidden id="dRotate"><b>So what do you do when a password is committed?</b><br>Treat it as stolen: change it (this is called rotating it) straight away. Cleaning the history helps, but copies may already exist.</div>
+    </section>
+
+    <!-- 9 -->
+    <section class="part" data-title="CI/CD pipelines">
+      <h2>CI/CD pipelines</h2>
+      <p class="say">When code is pushed, a service like GitHub Actions can build it, test it and release it automatically. This chain of jobs is a <mark>pipeline</mark>, also called <mark data-peek="Continuous Integration / Continuous Delivery: every change is built, tested and shipped automatically.">CI/CD</mark>.</p>
+      <p class="say">For security, the pipeline is the best place to check code, because every change passes through it. A failed check stops the release.</p>
+      <div class="activity">
+        <div class="do">Try it: a developer pushes code that uses a library with a known bug. Run the pipeline with and without a scan.</div>
+        <label><input type="checkbox" id="scanOn"> Add a security scan stage</label>
+        <div class="stages" id="stages" style="margin-top:10px"></div>
+        <div class="row" style="margin-top:10px"><button class="primary" id="pipeRun">▶ Push the code</button></div>
+        <div class="outcome" id="pipeSum"></div>
+      </div>
+      <p class="hook">Ready? A short test on everything in this lesson.</p>
+    </section>
+
+    <!-- 10 -->
+    <section class="part" data-title="Lesson test">
+      <h2>Lesson 4 test</h2>
+      <p class="say">Think first, then pick. A wrong answer shows which page to read again.</p>
+      <div class="test" data-test="4">
+        <div class="quiz" data-page="lesson4.html#2" data-topic="Images and Dockerfiles" data-right="Right. Everything in the starting image ships with the app, so less in it means fewer bugs to carry.">
+          <div class="q"><small>1. Apply</small>Why pick a small starting image in <code>FROM</code>?</div>
+          <div class="options">
+            <button data-right>Fewer packages ship with the app, so fewer known bugs</button>
+            <button data-why="Size of the starting image doesn't change who the app runs as; that's USER.">It stops the app running as root</button>
+            <button data-why="A small image can still be pulled by tag; that's a separate choice.">It makes tags unnecessary</button>
+          </div>
+          <div class="feedback"></div>
+        </div>
+        <div class="quiz" data-page="lesson4.html#3" data-topic="Registries and tags" data-right="Right. Whoever moved the tag decided what runs next time.">
+          <div class="q"><small>2. Predict</small>An attacker gets push access to the registry and points <code>shop:latest</code> at their own image. The cluster restarts its pods. What runs?</div>
+          <div class="options">
+            <button data-why="The cluster asks for the tag, and the tag now points elsewhere.">The original shop image</button>
+            <button data-right>The attacker's image</button>
+            <button data-why="Kubernetes pulls whatever the tag points to; it doesn't refuse.">Nothing; Kubernetes refuses</button>
+          </div>
+          <div class="feedback"></div>
+        </div>
+        <div class="quiz" data-page="lesson4.html#5" data-topic="Kubernetes" data-right="Right. You describe what you want; Kubernetes keeps reality matching it.">
+          <div class="q"><small>3. Explain</small>A pod is deleted by hand, and a new one appears seconds later. Why?</div>
+          <div class="options">
+            <button data-right>The Deployment asked for a number of copies, and Kubernetes keeps that true</button>
+            <button data-why="This is normal behaviour, not an attack.">An attacker restarted it</button>
+            <button data-why="Deleting worked; Kubernetes then replaced it.">The delete didn't work</button>
+          </div>
+          <div class="feedback"></div>
+        </div>
+        <div class="quiz" data-page="lesson4.html#6" data-topic="YAML files" data-right="Right. privileged: true removes most of the walls between the container and its node.">
+          <div class="q"><small>4. Spot the risk</small>Which line in a Kubernetes file most needs a second look?</div>
+          <div class="options">
+            <button data-why="Asking for copies is about availability.">replicas: 2</button>
+            <button data-right>privileged: true</button>
+            <button data-why="This refuses root: a good setting.">runAsNonRoot: true</button>
+          </div>
+          <div class="feedback"></div>
+        </div>
+        <div class="quiz" data-page="lesson4.html#8" data-topic="Git remembers everything" data-right="Right. The old commit still holds it, so treat the password as stolen and change it.">
+          <div class="q"><small>5. Spot the mistake</small>"I deleted the password and pushed again, so we're fine." What's wrong?</div>
+          <div class="options">
+            <button data-right>It is still in the earlier commit; change the password</button>
+            <button data-why="Pushing again doesn't rewrite the earlier commit.">Nothing; it's gone</button>
+            <button data-why="Making the repo private now doesn't help anyone who already copied it, and the history still holds it.">Only the commit message is the problem</button>
+          </div>
+          <div class="feedback"></div>
+        </div>
+        <div class="quiz" data-page="lesson4.html#9" data-topic="CI/CD pipelines" data-right="Right. Every change passes through it, and a failed check can stop the release.">
+          <div class="q"><small>6. Explain</small>Why put security checks in the pipeline?</div>
+          <div class="options">
+            <button data-right>Every change passes through it, and it can stop a bad release</button>
+            <button data-why="Pipelines run checks; they don't replace the developers.">It means developers don't need to care</button>
+            <button data-why="A scan in the pipeline checks code before release; firewalls are a separate layer.">It replaces the firewall</button>
+          </div>
+          <div class="feedback"></div>
+        </div>
+      </div>
+      <p class="hook">One last page: what's next.</p>
+    </section>
+
+    <!-- 11 -->
+    <section class="part" data-title="What's next?">
+      <h2>What's next?</h2>
+      <div class="open-question">
+        <div>This leaves a question</div>
+        <div class="big">Before building anything, how do we find what could go wrong?</div>
+        <div>Lesson 5 answers it (coming soon).</div>
+      </div>
+      <p><button class="done-toggle" data-done="4">Mark lesson as done</button></p>
+    </section>
+  </main>
+</div>
+
+<nav class="pagebar" aria-label="Move between parts">
+  <div class="inner">
+    <button data-page-back>← Previous</button>
+    <span data-page-label></span>
+    <button class="primary" data-page-next>Next →</button>
+  </div>
+</nav>
+
+<script src="../assets/course.js"></script>
+<script src="https://mo-ri-ch.github.io/study-notebook-design/v1/common.js"></script>
+<script src="https://mo-ri-ch.github.io/study-notebook-design/v1/pen.js"></script>
+<script src="https://mo-ri-ch.github.io/study-notebook-design/v1/guide.js"></script>
+<script src="../assets/sec.js"></script>
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  // ---------- 1 · VMs vs containers ----------
+  const stack = document.getElementById("stack"), ss = document.getElementById("stackSum"), vb = [...document.querySelectorAll("#vmBtns button")];
+  function st(v) {
+    vb.forEach(b => b.setAttribute("aria-pressed", String(b.dataset.v === v)));
+    const apps = '<div class="row2"><div class="ly app">App A</div><div class="ly app">App B</div><div class="ly app">App C</div></div>';
+    stack.innerHTML = v === "vm"
+      ? apps + '<div class="row2"><div class="ly os">Full OS</div><div class="ly os">Full OS</div><div class="ly os">Full OS</div></div><div class="ly host">Hypervisor</div><div class="ly host">Server</div>'
+      : apps + '<div class="row2"><div class="ly os">libraries</div><div class="ly os">libraries</div><div class="ly os">libraries</div></div><div class="ly host">One shared kernel + container runtime</div><div class="ly host">Server</div>';
+    ss.textContent = v === "vm" ? "Each app brings a whole operating system: about 3 × 2 GB, minutes to start." : "Each app brings only what it needs: about 3 × 100 MB, seconds to start. They all share one kernel.";
+  }
+  vb.forEach(b => b.onclick = () => st(b.dataset.v)); st("vm");
+  addReset(stack, () => st("vm"));
+
+  // ---------- 2 · Dockerfile ----------
+  const base = document.getElementById("dfBase"), user = document.getElementById("dfUser"), df = document.getElementById("dfFile"), dfs = document.getElementById("dfSum");
+  const B = { full: ["python:3.12", 430, 120], slim: ["python:3.12-slim", 95, 25], min: ["a minimal Python image", 20, 2] };
+  function dfDraw() {
+    const b = B[base.value];
+    df.textContent = `FROM ${b[0]}\nCOPY app.py /app/\n${user.value === "app" ? "USER appuser\n" : ""}CMD ["python", "/app/app.py"]`;
+    dfs.textContent = `Ships with about ${b[1]} packages and ${b[2]} known bugs. Runs as ${user.value === "app" ? "a normal user: a break-in gets few rights." : "root: a break-in gets full control of the container."}`;
+  }
+  base.onchange = user.onchange = dfDraw; dfDraw();
+  addReset(df, () => { base.value = "full"; user.value = "root"; dfDraw(); });
+
+  // ---------- 3 · Registry week ----------
+  const REG = [
+    ["b", "Monday: the team pushes image v1. Its digest is <code>sha256:9f2c…</code>. The tag <code>shop:latest</code> points to it."],
+    ["s", "Tuesday: production pulls <code>shop:latest</code> and gets v1. All good."],
+    ["x", "Wednesday: someone with a stolen registry password pushes their own image and moves <code>shop:latest</code> onto it."],
+    ["x", "Thursday: a node restarts and pulls <code>shop:latest</code> again. It now runs the attacker's image."],
+    ["s", "Pulled by digest instead, <code>shop@sha256:9f2c…</code> would still be v1. A digest can't be moved."],
+  ];
+  const rf = document.getElementById("regFlow"), rn = document.getElementById("regNext"), rb = document.getElementById("regBack"), rc = document.getElementById("regCount");
+  let r = 1;
+  function rDraw() { rf.innerHTML = REG.slice(0, r).map(([c, t]) => `<div class="fl ${c}">${t}</div>`).join(""); rn.hidden = r >= REG.length; rb.hidden = r <= 1; rc.textContent = `${r} of ${REG.length}`; }
+  rn.onclick = () => { r++; rDraw(); }; rb.onclick = () => { r--; rDraw(); }; rDraw();
+  addReset(rf, () => { r = 1; rDraw(); });
+
+  // ---------- 5 · Kubernetes ----------
+  const rep = document.getElementById("rep"), repV = document.getElementById("repV"), nodes = document.getElementById("nodes"), ks = document.getElementById("kSum"), kill = document.getElementById("kill");
+  let down = false, fresh = new Set();
+  function place() {
+    const want = +rep.value; repV.textContent = want;
+    // Each pod keeps its node; when node 2 is down, only its pods move, taking turns between nodes 1 and 3
+    const per = [[], [], []];
+    let k = 0;
+    for (let i = 0; i < want; i++) { const home = i % 3; per[down && home === 1 ? [0, 2][k++ % 2] : home].push(i); }
+    nodes.innerHTML = [0, 1, 2].map(n => `<div class="node${down && n === 1 ? " down" : ""}"><h4>Node ${n + 1}${down && n === 1 ? " (down)" : ""}</h4>${per[n].map(i => `<span class="pod${fresh.has(i) ? " new" : ""}">shop-${i + 1}</span>`).join("")}</div>`).join("");
+    ks.textContent = down ? `Node 2 is gone. Kubernetes started its pods again on nodes 1 and 3 (green): still ${want} running.` : `${want} wanted, ${want} running, spread over 3 nodes.`;
+    kill.hidden = down;
+  }
+  rep.oninput = () => { fresh.clear(); place(); };
+  kill.onclick = () => {
+    const want = +rep.value, before = [];
+    for (let i = 0; i < want; i++) if (i % 3 === 1) before.push(i);
+    down = true; fresh = new Set(before); place();
+  };
+  place();
+  addReset(nodes, () => { down = false; fresh.clear(); rep.value = 3; place(); });
+
+  // ---------- 8 · Git history ----------
+  const CM = [
+    ["a1b2c3d", "Add the shop app", "<code>app.py</code>"],
+    ["e4f5a6b", "Add database settings", "<code>config.py</code> with <code>DB_PASSWORD = \"Tiger-2026\"</code>"],
+    ["c7d8e9f", "Remove password, oops", "<code>config.py</code> now reads the password from a setting"],
+  ];
+  const cbox = document.getElementById("commits"), gn = document.getElementById("gitNext"), gh = document.getElementById("gitHist"), go = document.getElementById("gitOut");
+  let c = 1;
+  function gDraw() { cbox.innerHTML = CM.slice(0, c).map(x => `<div class="commit"><span class="sha">${x[0]}</span><span><b>${x[1]}</b>: ${x[2]}</span></div>`).join(""); gn.hidden = c >= CM.length; gh.hidden = c < CM.length; }
+  gn.onclick = () => { c++; gDraw(); };
+  gh.onclick = () => { go.hidden = false; go.textContent = "$ git log -p | grep PASSWORD\n+DB_PASSWORD = \"Tiger-2026\"      ← still there, in commit e4f5a6b\n-DB_PASSWORD = \"Tiger-2026\"\n\nThe file looks clean today, but the history still holds the password."; };
+  gDraw();
+  addReset(cbox, () => { c = 1; go.hidden = true; gDraw(); });
+
+  // ---------- 9 · Pipeline ----------
+  const scan = document.getElementById("scanOn"), sg = document.getElementById("stages"), ps = document.getElementById("pipeSum");
+  function stages(run) {
+    const list = ["Build", "Test"].concat(scan.checked ? ["Security scan"] : []).concat(["Deploy"]);
+    let stopped = false;
+    sg.innerHTML = list.map((s, i) => {
+      let cls = "";
+      if (run) { if (stopped) cls = " off"; else if (s === "Security scan") { cls = " bad"; stopped = true; } else cls = " ok"; }
+      return (i ? "<span>→</span>" : "") + `<span class="stg${cls}">${s}${run && s === "Security scan" ? " ✗" : run && !cls.includes("off") ? " ✓" : ""}</span>`;
+    }).join("");
+    ps.textContent = !run ? "" : scan.checked ? "✓ The scan found the vulnerable library and stopped the release. The developer upgrades it and pushes again." : "✗ Build and tests passed, so the vulnerable library went straight to production.";
+  }
+  scan.onchange = () => stages(false);
+  document.getElementById("pipeRun").onclick = () => stages(true);
+  stages(false);
+  addReset(sg, () => { scan.checked = false; stages(false); });
+});
+</script>
+</body>
+</html>
