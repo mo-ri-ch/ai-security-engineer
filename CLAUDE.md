@@ -16,3 +16,4 @@
   in a script at the end of each lesson. Toy chatbots are labelled as toys written for the page.
 - course.js `test:` numbers count every page, practice pages included.
 - Check every page in light, dark and a phone width (no sideways scrolling) before pushing.
+- 🤔 doubts: `.say { position: relative }` in sec.css anchors each 🤔 to its paragraph. Without it they sit off-screen.

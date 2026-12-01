@@ -1,5 +1,6 @@
 /* sec.css — this course's own activity styles. Colours only through the design's variables,
    so light and dark both work. */
+.say { position: relative; }   /* a 🤔 sits at the top-right of its paragraph */
 
 /* ---------- Sorting rows: one item, a few buttons to file it under ---------- */
 .sort { display: grid; gap: 8px; }

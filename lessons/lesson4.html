@@ -126,7 +126,8 @@
     <!-- 5 -->
     <section class="part" data-title="Kubernetes">
       <h2>Kubernetes</h2>
-      <p class="say"><mark>Kubernetes</mark> runs containers across a group of machines, called a <mark>cluster</mark>. Each machine is a <mark>node</mark>. Containers run inside small wrappers called <mark>pods</mark>.</p>
+      <p class="say"><mark>Kubernetes</mark> runs containers across a group of machines, called a <mark>cluster</mark>. Each machine is a <mark>node</mark>. Containers run inside small wrappers called <mark>pods</mark>.
+        <button class="doubt" data-peek-from="dPod" aria-label="A doubt">🤔</button></p>
       <p class="say">You don't start pods by hand. You tell Kubernetes what you want, such as "3 copies of the shop, always", and it keeps it true: if a node dies, it starts the lost pods elsewhere. Azure's managed Kubernetes is called <mark data-peek="Azure Kubernetes Service: Microsoft runs the control part of the cluster for you.">AKS</mark>.</p>
       <div class="activity">
         <div class="do">Try it: choose how many copies you want, then break a node.</div>
@@ -138,6 +139,7 @@
         <div class="outcome" id="kSum"></div>
       </div>
       <p class="hook">How do you tell Kubernetes what you want? In a text file.</p>
+      <div hidden id="dPod"><b>Why a pod, and not just a container?</b><br>A pod can hold a few containers that must always run together and share a network address, such as an app and a helper that ships its logs. Most pods hold just one.</div>
     </section>
 
     <!-- 6 -->
@@ -223,7 +225,8 @@ spec:
     <section class="part" data-title="CI/CD pipelines">
       <h2>CI/CD pipelines</h2>
       <p class="say">When code is pushed, a service like GitHub Actions can build it, test it and release it automatically. This chain of jobs is a <mark>pipeline</mark>, also called <mark data-peek="Continuous Integration / Continuous Delivery: every change is built, tested and shipped automatically.">CI/CD</mark>.</p>
-      <p class="say">For security, the pipeline is the best place to check code, because every change passes through it. A failed check stops the release.</p>
+      <p class="say">For security, the pipeline is the best place to check code, because every change passes through it. A failed check stops the release.
+        <button class="doubt" data-peek-from="dGha" aria-label="A doubt">🤔</button></p>
       <div class="activity">
         <div class="do">Try it: a developer pushes code that uses a library with a known bug. Run the pipeline with and without a scan.</div>
         <label><input type="checkbox" id="scanOn"> Add a security scan stage</label>
@@ -231,6 +234,7 @@ spec:
         <div class="row" style="margin-top:10px"><button class="primary" id="pipeRun">▶ Push the code</button></div>
         <div class="outcome" id="pipeSum"></div>
       </div>
+      <div hidden id="dGha"><b>Who runs the pipeline?</b><br>A pipeline service: GitHub Actions, Azure DevOps or GitLab, for example. The steps are written in a YAML file kept in the same Git project, so changes to the pipeline are tracked too.</div>
       <p class="hook">Ready? A short test on everything in this lesson.</p>
     </section>
 

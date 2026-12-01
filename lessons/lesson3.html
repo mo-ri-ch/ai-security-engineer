@@ -117,7 +117,8 @@ print("Failed logins:", failed)</code></pre>
     <!-- 5 -->
     <section class="part" data-title="Reading a log file">
       <h2>Reading a log file</h2>
-      <p class="say"><code>line.split()</code> cuts a line of text at every space and gives back a list of the pieces. Python numbers list positions from 0, so <code>parts[1]</code> is the <b>second</b> piece.</p>
+      <p class="say"><code>line.split()</code> cuts a line of text at every space and gives back a list of the pieces. Python numbers list positions from 0, so <code>parts[1]</code> is the <b>second</b> piece.
+        <button class="doubt" data-peek-from="dZero" aria-label="A doubt">🤔</button></p>
       <p class="say">To compare, use two equals signs: <code>parts[4] == "401"</code> asks "is this 401?". One <code>=</code> stores; two <code>==</code> compares. <code>and</code> needs both sides to be true.</p>
       <div class="activity">
         <div class="do">Try it: <code>parts = line.split()</code>. Pick a position to see that piece.</div>
@@ -138,6 +139,7 @@ print("Failed logins:", failed)</code></pre>
         <div class="terminal" hidden><div class="term-bar">Terminal</div><pre class="term-out"><span class="prompt">$ python count_failed.py</span>
 Failed logins: 4</pre></div>
       </div>
+      <div hidden id="dZero"><b>Why does Python count from 0?</b><br>The number says how far from the start an item is: the first item is 0 steps away. Most programming languages count this way. You get used to it quickly.</div>
       <p class="hook">Counting all failures is a start. Counting them per address finds the attacker.</p>
     </section>
 
@@ -145,7 +147,8 @@ Failed logins: 4</pre></div>
     <section class="part" data-title="Counting with a dictionary">
       <h2>Counting with a dictionary</h2>
       <p class="say">A list keeps items in order. Sometimes we want pairs instead: each IP address paired with its count. Curly brackets hold pairs, like <code>{"203.0.113.9": 3}</code>. This is a <mark>dictionary</mark>; the left side of each pair is the <mark>key</mark>.</p>
-      <p class="say"><code>counts.get(ip, 0)</code> gives the count stored for ip, or 0 if ip isn't there yet. <code>&gt;=</code> means "is at least".</p>
+      <p class="say"><code>counts.get(ip, 0)</code> gives the count stored for ip, or 0 if ip isn't there yet. <code>&gt;=</code> means "is at least".
+        <button class="doubt" data-peek-from="dGet" aria-label="A doubt">🤔</button></p>
       <div class="activity">
         <div class="do">Try it: count each address, then flag any with 3 or more.</div>
         <div id="st3">
@@ -160,6 +163,7 @@ for ip in counts:
         </div>
       </div>
       <p class="hook">Time to practise.</p>
+      <div hidden id="dGet"><b>Why not just write <code>counts[ip] + 1</code>?</b><br>The first time an address appears, it isn't in the dictionary yet, so <code>counts[ip]</code> stops the script with an error called KeyError. <code>get</code> gives 0 instead.</div>
     </section>
 
     <!-- 7 · practice -->

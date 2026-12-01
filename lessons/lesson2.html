@@ -138,7 +138,8 @@
     <!-- 6 -->
     <section class="part" data-title="APIs and tokens">
       <h2>APIs and tokens</h2>
-      <p class="say">Not every request comes from a person reading a page. Programs talk to servers too, asking for data in a tidy format called <mark data-peek="JavaScript Object Notation: data written as name: value pairs in curly brackets, like {&quot;total&quot;: 1299}.">JSON</mark>. A set of addresses a program can call like this is an <mark>API</mark>.</p>
+      <p class="say">Not every request comes from a person reading a page. Programs talk to servers too, asking for data in a tidy format called <mark data-peek="JavaScript Object Notation: data written as name: value pairs in curly brackets, like {&quot;total&quot;: 1299}.">JSON</mark>. A set of addresses a program can call like this is an <mark>API</mark>.
+        <button class="doubt" data-peek-from="dKey" aria-label="A doubt">🤔</button></p>
       <p class="say">Instead of a cookie, the program sends a <mark>token</mark> in a request line called <code>Authorization</code>. The token proves who is calling. Then the server must still check the caller may see <b>this</b> data.</p>
       <div class="activity">
         <div class="do">Try it: Asha owns order 1041, Ravi owns order 1042. Call the API as different people.</div>
@@ -152,6 +153,7 @@
         <div class="outcome" id="apiSum"></div>
       </div>
       <p class="hook">Time to practise.</p>
+      <div hidden id="dKey"><b>Is an API key the same as a token?</b><br>Close. An API key is usually one long secret for a whole program, valid until someone changes it. A token usually belongs to one user and expires after minutes or hours. Both must be kept secret.</div>
     </section>
 
     <!-- 7 · practice -->
@@ -186,7 +188,8 @@
     <section class="part" data-title="Reading the logs">
       <h2>Reading the logs</h2>
       <p class="say">Servers write one line for each request: when, from which address, what was asked, and the status code. These lines are the <mark>logs</mark>, and they are how attacks are spotted.</p>
-      <p class="say">Each device on the internet has an address like <code>203.0.113.9</code>, its <mark>IP address</mark>. Many failed sign-ins from one IP, then a success, is a classic warning sign.</p>
+      <p class="say">Each device on the internet has an address like <code>203.0.113.9</code>, its <mark>IP address</mark>. Many failed sign-ins from one IP, then a success, is a classic warning sign.
+        <button class="doubt" data-peek-from="dIp" aria-label="A doubt">🤔</button></p>
       <div class="activity">
         <div class="do">Find it: read the log, then answer.</div>
         <pre class="log">09:14:02  198.51.100.7   GET  /products        200
@@ -209,6 +212,7 @@
         </div>
       </div>
       <p class="hook">AI apps are web apps too. Here is what that means.</p>
+      <div hidden id="dIp"><b>Can't an attacker just use many IP addresses?</b><br>Yes, and many do. That is why teams also watch for many failures on one account, not only from one address.</div>
     </section>
 
     <!-- 9 -->
